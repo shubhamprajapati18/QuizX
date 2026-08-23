@@ -284,7 +284,7 @@ export const StudentQuizLanding = () => {
               <Input
                 label="Full Name *"
                 name="name"
-                placeholder="e.g. Rahul Sharma"
+                placeholder="e.g. Shubham Prajapati"
                 value={studentInfo.name}
                 onChange={handleChange}
                 required
@@ -294,7 +294,7 @@ export const StudentQuizLanding = () => {
                 <Input
                   label="Roll / Student ID Number *"
                   name="rollNumber"
-                  placeholder="e.g. 2026-CSE-101"
+                  placeholder="e.g. 23456789"
                   value={studentInfo.rollNumber}
                   onChange={handleChange}
                   required
@@ -314,9 +314,9 @@ export const StudentQuizLanding = () => {
 
               {reqFields.includes('year') && (
                 <Input
-                  label="Year / Semester"
+                  label="Year"
                   name="year"
-                  placeholder="e.g. 3rd Year / Semester 6"
+                  placeholder="e.g. 4th Year"
                   value={studentInfo.year}
                   onChange={handleChange}
                 />
@@ -326,7 +326,7 @@ export const StudentQuizLanding = () => {
                 <Input
                   label="College / Institute"
                   name="college"
-                  placeholder="e.g. Oxford Institute of Technology"
+                  placeholder="e.g. Buddha Institute of Technology"
                   value={studentInfo.college}
                   onChange={handleChange}
                 />
