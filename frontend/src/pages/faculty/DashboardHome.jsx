@@ -67,9 +67,6 @@ export const DashboardHome = () => {
       {/* Welcome Banner */}
       <div className="mb-6 p-5 sm:p-6 rounded-xl bg-zinc-900 text-white shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <Badge variant="live" className="mb-2 bg-white text-zinc-900 border-white">
-            Workspace Active
-          </Badge>
           <h2 className="text-xl sm:text-2xl font-black tracking-tight">
             {faculty?.name || 'Educator'} - {faculty?.institution || 'Academic Institute'}
           </h2>

@@ -128,13 +128,13 @@ export const SubmissionDetail = () => {
                     const isSelected = q.selected_option === opt.id || q.selected_option === opt.text;
                     const isCorrectOpt = q.correct_answer === opt.id || q.correct_answer === opt.text;
 
-                    let optStyle = 'border-zinc-200 bg-white text-zinc-700';
+                    let optStyle = 'border-zinc-200 bg-white text-zinc-600';
                     if (isSelected && isCorrectOpt) {
-                      optStyle = 'border-zinc-900 bg-zinc-900 text-white font-bold';
+                      optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
                     } else if (isSelected && !isCorrectOpt) {
-                      optStyle = 'border-zinc-400 bg-zinc-100 text-zinc-900 font-bold';
+                      optStyle = 'border-red-500 bg-red-50 text-red-900 font-bold';
                     } else if (isCorrectOpt) {
-                      optStyle = 'border-zinc-900 bg-zinc-100 text-zinc-900 font-semibold';
+                      optStyle = 'border-zinc-400 bg-zinc-50 text-zinc-800 font-semibold';
                     }
 
                     return (

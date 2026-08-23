@@ -137,10 +137,10 @@ export const StudentResult = () => {
                       const isSelected = q.selected_option === optId || q.selected_option === optText;
                       const isCorrect = q.correct_answer === optId || q.correct_answer === optText;
 
-                      let style = 'bg-white border-zinc-200 text-zinc-700';
-                      if (isSelected && isCorrect) style = 'bg-zinc-900 border-zinc-900 font-bold text-white';
-                      else if (isSelected && !isCorrect) style = 'bg-zinc-100 border-zinc-400 font-bold text-zinc-900';
-                      else if (isCorrect) style = 'bg-zinc-100 border-zinc-900 font-semibold text-zinc-900';
+                      let style = 'bg-white border-zinc-200 text-zinc-600';
+                      if (isSelected && isCorrect) style = 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900';
+                      else if (isSelected && !isCorrect) style = 'bg-red-50 border-red-500 font-bold text-red-900';
+                      else if (isCorrect) style = 'bg-zinc-50 border-zinc-400 font-semibold text-zinc-800';
 
                       return (
                         <div key={optId || optIdx} className={`p-2.5 rounded-md border flex items-center justify-between gap-3 ${style}`}>
