@@ -1,6 +1,7 @@
 import supabase from './supabase';
 import bcrypt from 'bcryptjs/dist/bcrypt.js';
 import { parseDocumentFile } from '../utils/documentParser';
+import { generateQuizQuestions } from '../lib/geminiService';
 
 // Helper to get current authenticated faculty user from localStorage
 function getCurrentFaculty() {
@@ -39,6 +40,7 @@ function shuffleArray(array) {
   }
   return arr;
 }
+
 
 // Unified API Service implementing direct Supabase operations
 export const api = {
@@ -333,24 +335,10 @@ export const api = {
       const { data: quiz, error } = await supabase
         .from('quizzes')
         .select(`
-          id,
-          quiz_code,
-          title,
-          description,
-          instructions,
-          duration_minutes,
-          start_time,
-          end_time,
-          max_attempts,
-          status,
-          is_published,
-          access_code,
-          required_fields,
-          total_marks,
+          *,
           faculties (
             name,
-            institution,
-            department
+            institution
           ),
           questions (count)
         `)
@@ -367,7 +355,7 @@ export const api = {
           id: quiz.id,
           quiz_code: quiz.quiz_code,
           title: quiz.title,
-          description: quiz.description,
+          description: quiz.description || '',
           instructions: quiz.instructions,
           duration_minutes: quiz.duration_minutes,
           start_time: quiz.start_time,
@@ -376,7 +364,7 @@ export const api = {
           status: quiz.status,
           is_published: quiz.is_published,
           has_access_code: !!quiz.access_code,
-          required_fields: quiz.required_fields || ['name', 'roll_number', 'department'],
+          required_fields: (quiz.required_fields || ['name', 'roll_number']).filter(f => f !== 'department'),
           total_marks: quiz.total_marks || 0,
           creator_name: quiz.faculties?.name || 'Educator',
           institution: quiz.faculties?.institution || 'Academic Institute',
@@ -430,11 +418,11 @@ export const api = {
         shuffle_options: !!shuffle_options,
         show_score_immediately: show_score_immediately !== undefined ? show_score_immediately : true,
         show_correct_answers: show_correct_answers !== undefined ? show_correct_answers : true,
-        required_fields: required_fields || ['name', 'roll_number', 'department'],
+        required_fields: (required_fields || ['name', 'roll_number']).filter(f => f !== 'department'),
         total_marks: totalMarks
       };
 
-      const { data: insertedQuiz, error: quizErr } = await supabase
+      let { data: insertedQuiz, error: quizErr } = await supabase
         .from('quizzes')
         .insert([newQuiz])
         .select('*')
@@ -491,7 +479,7 @@ export const api = {
 
       const updateFields = {};
       if (title !== undefined) updateFields.title = title;
-      if (description !== undefined) updateFields.description = description;
+      if (description !== undefined) updateFields.description = description || '';
       if (instructions !== undefined) updateFields.instructions = instructions;
       if (duration_minutes !== undefined) updateFields.duration_minutes = Number(duration_minutes);
       if (start_time !== undefined) updateFields.start_time = sanitizeDatetime(start_time);
@@ -502,12 +490,12 @@ export const api = {
       if (shuffle_options !== undefined) updateFields.shuffle_options = !!shuffle_options;
       if (show_score_immediately !== undefined) updateFields.show_score_immediately = !!show_score_immediately;
       if (show_correct_answers !== undefined) updateFields.show_correct_answers = !!show_correct_answers;
-      if (required_fields !== undefined) updateFields.required_fields = required_fields;
+      if (required_fields !== undefined) updateFields.required_fields = required_fields.filter(f => f !== 'department');
       if (status !== undefined) updateFields.status = status;
       if (is_published !== undefined) updateFields.is_published = !!is_published;
       if (questions) updateFields.total_marks = totalMarks;
 
-      const { data: updatedQuiz, error } = await supabase
+      let { data: updatedQuiz, error } = await supabase
         .from('quizzes')
         .update(updateFields)
         .eq('id', id)
@@ -578,7 +566,7 @@ export const api = {
         shuffle_options: originalQuiz.shuffle_options,
         show_score_immediately: originalQuiz.show_score_immediately,
         show_correct_answers: originalQuiz.show_correct_answers,
-        required_fields: originalQuiz.required_fields,
+        required_fields: (originalQuiz.required_fields || []).filter(f => f !== 'department'),
         total_marks: originalQuiz.total_marks
       };
 
@@ -669,7 +657,7 @@ export const api = {
   // 4. STUDENT ATTEMPTS API
   // ==========================================
   attempts: {
-    start: async ({ quizId, accessCode, name, email, rollNumber, department, year, college }) => {
+    start: async ({ quizId, accessCode, name, email, rollNumber, year, college }) => {
       if (!quizId || !name) {
         throw new Error('Quiz ID and Student Name are required.');
       }
@@ -683,7 +671,7 @@ export const api = {
       if (quizErr || !quiz) {
         throw new Error('Quiz not found.');
       }
-
+      // Validate quiz is open
       if (!quiz.is_published || quiz.status === 'closed' || quiz.status === 'archived' || quiz.status === 'draft') {
         throw new Error('This quiz is not currently accepting responses.');
       }
@@ -756,7 +744,6 @@ export const api = {
         participant_name: name.trim(),
         participant_email: email || null,
         roll_number: rollNumber || null,
-        department: department || null,
         year: year || null,
         college: college || null,
         start_time: startTime,
@@ -1316,6 +1303,63 @@ export const api = {
           },
           score_distribution: scoreDistribution,
           question_stats: questionStats
+        }
+      };
+    }
+  },
+
+  // ==========================================
+  // 6. GEMINI AI QUIZ GENERATION API
+  // ==========================================
+  ai: {
+    /**
+     * Generate quiz questions via Gemini API.
+     * Calls the Gemini SDK directly from the browser — no Express server needed.
+     * Requires VITE_GEMINI_API_KEY in your .env file.
+     */
+    generateQuiz: async (params) => {
+      const {
+        topic,
+        difficulty = 'medium',
+        num_questions,
+        numQuestions,
+        question_types,
+        questionTypes,
+        source_material,
+        sourceMaterial
+      } = params;
+
+      const selectedTopic = topic || params.subject || '';
+      if (!selectedTopic || !selectedTopic.trim()) {
+        throw new Error('Topic or subject parameter is required for AI quiz generation.');
+      }
+
+      const count = Math.max(1, Math.min(50, Number(num_questions || numQuestions) || 5));
+      const types = Array.isArray(question_types) && question_types.length > 0
+        ? question_types
+        : (Array.isArray(questionTypes) ? questionTypes : ['mcq']);
+      const material = source_material || sourceMaterial || '';
+
+      const questions = await generateQuizQuestions({
+        topic: selectedTopic.trim(),
+        difficulty,
+        numQuestions: count,
+        questionTypes: types,
+        sourceMaterial: material
+      });
+
+      const totalMarks = questions.reduce((sum, q) => sum + (Number(q.marks) || 1), 0);
+
+      return {
+        success: true,
+        message: `Successfully generated ${questions.length} quiz questions using Gemini AI!`,
+        quiz: {
+          title: `${selectedTopic.trim()} Quiz`,
+          description: `AI-generated quiz on ${selectedTopic.trim()} (${difficulty} difficulty).`,
+          instructions: '1. Answer all questions within the allowed time.\n2. Progressive answers are saved automatically.',
+          duration_minutes: Math.max(10, count * 2),
+          total_marks: totalMarks,
+          questions
         }
       };
     }

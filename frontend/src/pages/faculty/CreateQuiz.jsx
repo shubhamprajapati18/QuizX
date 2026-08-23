@@ -5,8 +5,9 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { QuizBuilder } from './QuizBuilder';
 import { QuizImport } from './QuizImport';
+import { QuizAiGenerator } from './QuizAiGenerator';
 import { api } from '../../services/api';
-import { FileText, Upload, ArrowRight, ArrowLeft, Clock, Edit3 } from 'lucide-react';
+import { FileText, Upload, ArrowRight, ArrowLeft, Clock, Edit3, Sparkles } from 'lucide-react';
 
 export const CreateQuiz = () => {
   const urlParams = new URLSearchParams(window.location.search);
@@ -29,6 +30,19 @@ export const CreateQuiz = () => {
     }
     loadDrafts();
   }, []);
+
+  if (selectedMethod === 'ai') {
+    return (
+      <FacultyLayout title="Gemini AI Quiz Generator" activePath="/dashboard/create">
+        <div className="mb-4">
+          <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => setSelectedMethod(null)}>
+            Change Creation Method
+          </Button>
+        </div>
+        <QuizAiGenerator />
+      </FacultyLayout>
+    );
+  }
 
   if (selectedMethod === 'manual' || editId) {
     return (
@@ -61,33 +75,33 @@ export const CreateQuiz = () => {
 
   return (
     <FacultyLayout title="Create New Quiz" activePath="/dashboard/create">
-      <div className="max-w-4xl mx-auto py-4 sm:py-6 space-y-8">
+      <div className="max-w-5xl mx-auto py-4 sm:py-6 space-y-8">
         <div className="text-center">
           <Badge variant="draft" className="mb-2">CREATION METHOD WIZARD</Badge>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-zinc-900 tracking-tight">Select How You Want to Build Your Quiz</h2>
-          <p className="mt-2 text-xs sm:text-sm text-zinc-600">Build questions manually or upload an existing question paper document.</p>
+          <p className="mt-2 text-xs sm:text-sm text-zinc-600">Generate with Gemini AI, upload an existing test paper document, or build questions manually.</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Manual Builder Card */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Gemini AI Card */}
           <Card
             hoverEffect
-            onClick={() => setSelectedMethod('manual')}
-            className="p-6 sm:p-8 border-2 hover:border-zinc-900 flex flex-col justify-between relative group border-zinc-200"
+            onClick={() => setSelectedMethod('ai')}
+            className="p-6 border-2 hover:border-zinc-900 flex flex-col justify-between relative group border-zinc-200"
           >
             <div>
-              <div className="w-14 h-14 rounded-xl bg-zinc-900 text-white flex items-center justify-center mb-5 font-bold shadow-xs">
-                <FileText className="w-7 h-7" />
+              <div className="w-12 h-12 rounded-xl bg-zinc-900 text-white flex items-center justify-center mb-4 font-bold shadow-xs">
+                <Sparkles className="w-6 h-6" />
               </div>
-              <Badge variant="draft" className="mb-2">MANUAL WORKSPACE</Badge>
-              <h3 className="text-xl font-bold text-zinc-900 mb-2">Create Manually</h3>
-              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-6">
-                Build your quiz question by question. Customize multiple choice options, assign marks, select correct answers, add explanations, and reorder items.
+              <Badge variant="draft" className="mb-2">GEMINI AI GENERATOR</Badge>
+              <h3 className="text-lg font-bold text-zinc-900 mb-2">Generate with AI</h3>
+              <p className="text-xs text-zinc-600 leading-relaxed mb-6">
+                Specify topic, difficulty level, number of questions, and syllabus notes. Gemini generates structured questions for instant educator review.
               </p>
             </div>
 
-            <Button variant="primary" icon={ArrowRight} className="w-full py-2.5">
-              Open Manual Builder
+            <Button variant="primary" icon={ArrowRight} className="w-full py-2 text-xs font-bold">
+              Generate with Gemini AI
             </Button>
           </Card>
 
@@ -95,21 +109,43 @@ export const CreateQuiz = () => {
           <Card
             hoverEffect
             onClick={() => setSelectedMethod('import')}
-            className="p-6 sm:p-8 border-2 hover:border-zinc-900 flex flex-col justify-between relative group border-zinc-200"
+            className="p-6 border-2 hover:border-zinc-900 flex flex-col justify-between relative group border-zinc-200"
           >
             <div>
-              <div className="w-14 h-14 rounded-xl bg-zinc-100 text-zinc-900 border border-zinc-300 flex items-center justify-center mb-5 font-bold shadow-xs">
-                <Upload className="w-7 h-7" />
+              <div className="w-12 h-12 rounded-xl bg-zinc-100 text-zinc-900 border border-zinc-300 flex items-center justify-center mb-4 font-bold shadow-xs">
+                <Upload className="w-6 h-6" />
               </div>
-              <Badge variant="draft" className="mb-2">AUTOMATED PARSER</Badge>
-              <h3 className="text-xl font-bold text-zinc-900 mb-2">Upload Question Paper</h3>
-              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-6">
-                Upload existing test paper files (PDF, DOC, DOCX). Our intelligent parser automatically extracts questions and choices into editable cards for instant review.
+              <Badge variant="draft" className="mb-2">AI DOCUMENT NORMALIZER</Badge>
+              <h3 className="text-lg font-bold text-zinc-900 mb-2">Upload Test Paper</h3>
+              <p className="text-xs text-zinc-600 leading-relaxed mb-6">
+                Upload PDF or Word files. AI normalizes questions and pairs them with answer keys across pages into editable cards for review.
               </p>
             </div>
 
-            <Button variant="secondary" icon={ArrowRight} className="w-full py-2.5">
+            <Button variant="secondary" icon={ArrowRight} className="w-full py-2 text-xs font-bold">
               Upload Document File
+            </Button>
+          </Card>
+
+          {/* Manual Builder Card */}
+          <Card
+            hoverEffect
+            onClick={() => setSelectedMethod('manual')}
+            className="p-6 border-2 hover:border-zinc-900 flex flex-col justify-between relative group border-zinc-200"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-zinc-100 text-zinc-900 border border-zinc-300 flex items-center justify-center mb-4 font-bold shadow-xs">
+                <FileText className="w-6 h-6" />
+              </div>
+              <Badge variant="draft" className="mb-2">MANUAL WORKSPACE</Badge>
+              <h3 className="text-lg font-bold text-zinc-900 mb-2">Create Manually</h3>
+              <p className="text-xs text-zinc-600 leading-relaxed mb-6">
+                Build your quiz question by question. Customize options, assign marks, select correct answers, add explanations, and reorder items.
+              </p>
+            </div>
+
+            <Button variant="secondary" icon={ArrowRight} className="w-full py-2 text-xs font-bold">
+              Open Manual Builder
             </Button>
           </Card>
         </div>
@@ -144,3 +180,4 @@ export const CreateQuiz = () => {
     </FacultyLayout>
   );
 };
+

@@ -33,12 +33,14 @@ CREATE TABLE IF NOT EXISTS quizzes (
     status VARCHAR(50) DEFAULT 'draft', -- 'draft', 'scheduled', 'live', 'completed', 'closed', 'archived'
     is_published BOOLEAN DEFAULT FALSE,
     access_code VARCHAR(50),
+    target_department VARCHAR(50) DEFAULT 'ALL',
     shuffle_questions BOOLEAN DEFAULT FALSE,
     shuffle_options BOOLEAN DEFAULT FALSE,
     show_score_immediately BOOLEAN DEFAULT TRUE,
     show_correct_answers BOOLEAN DEFAULT TRUE,
     required_fields JSONB DEFAULT '["name", "roll_number", "department"]'::jsonb,
     total_marks INT DEFAULT 0,
+    expires_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP + INTERVAL '10 days'),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

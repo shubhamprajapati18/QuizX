@@ -175,20 +175,7 @@ exports.getQuizByCodePublic = async (req, res) => {
     const { data: quiz, error } = await supabase
       .from('quizzes')
       .select(`
-        id,
-        quiz_code,
-        title,
-        description,
-        instructions,
-        duration_minutes,
-        start_time,
-        end_time,
-        max_attempts,
-        status,
-        is_published,
-        access_code,
-        required_fields,
-        total_marks,
+        *,
         faculties (
           name,
           institution,
@@ -217,6 +204,7 @@ exports.getQuizByCodePublic = async (req, res) => {
         max_attempts: quiz.max_attempts,
         status: quiz.status,
         is_published: quiz.is_published,
+        target_department: quiz.target_department || 'ALL',
         has_access_code: !!quiz.access_code,
         required_fields: quiz.required_fields || ['name', 'roll_number', 'department'],
         total_marks: quiz.total_marks || 0,
@@ -243,6 +231,7 @@ exports.createQuiz = async (req, res) => {
       end_time,
       max_attempts,
       access_code,
+      target_department,
       shuffle_questions,
       shuffle_options,
       show_score_immediately,
@@ -280,6 +269,7 @@ exports.createQuiz = async (req, res) => {
       status: status || 'draft',
       is_published: status === 'live' || status === 'scheduled' || !!is_published,
       access_code: access_code || null,
+      target_department: target_department || 'ALL',
       shuffle_questions: !!shuffle_questions,
       shuffle_options: !!shuffle_options,
       show_score_immediately: show_score_immediately !== undefined ? show_score_immediately : true,
@@ -343,6 +333,7 @@ exports.updateQuiz = async (req, res) => {
       end_time,
       max_attempts,
       access_code,
+      target_department,
       shuffle_questions,
       shuffle_options,
       show_score_immediately,
@@ -376,6 +367,7 @@ exports.updateQuiz = async (req, res) => {
     if (end_time !== undefined) updateFields.end_time = sanitizeDatetime(end_time);
     if (max_attempts !== undefined) updateFields.max_attempts = Number(max_attempts);
     if (access_code !== undefined) updateFields.access_code = access_code || null;
+    if (target_department !== undefined) updateFields.target_department = target_department || 'ALL';
     if (shuffle_questions !== undefined) updateFields.shuffle_questions = !!shuffle_questions;
     if (shuffle_options !== undefined) updateFields.shuffle_options = !!shuffle_options;
     if (show_score_immediately !== undefined) updateFields.show_score_immediately = !!show_score_immediately;

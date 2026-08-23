@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
+
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Alert } from '../../components/ui/Alert';
@@ -22,7 +23,6 @@ export const StudentQuizLanding = () => {
     name: '',
     email: '',
     rollNumber: '',
-    department: '',
     year: '',
     college: '',
     accessCode: ''
@@ -72,7 +72,6 @@ export const StudentQuizLanding = () => {
         name: studentInfo.name,
         email: studentInfo.email,
         rollNumber: studentInfo.rollNumber,
-        department: studentInfo.department,
         year: studentInfo.year,
         college: studentInfo.college
       });
@@ -226,7 +225,7 @@ export const StudentQuizLanding = () => {
     );
   }
 
-  const reqFields = quiz.required_fields || ['name', 'roll_number', 'department'];
+  const reqFields = quiz.required_fields || ['name', 'roll_number'];
 
   return (
     <div className="min-h-screen bg-zinc-50 flex flex-col font-sans">
@@ -235,7 +234,9 @@ export const StudentQuizLanding = () => {
         <a href="/" className="flex items-center">
           <Logo size="md" />
         </a>
-        <Badge variant="live">EXAM MODE ACTIVE</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="live">EXAM MODE ACTIVE</Badge>
+        </div>
       </header>
 
       {/* Main Form Box */}
@@ -244,7 +245,9 @@ export const StudentQuizLanding = () => {
           {/* Quiz Meta Card */}
           <Card className="p-6 sm:p-8 shadow-xs border-zinc-200">
             <div className="text-center mb-6">
-              <Badge variant="draft" className="mb-2 font-mono">CODE: {quiz.quiz_code}</Badge>
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <Badge variant="draft" className="font-mono">CODE: {quiz.quiz_code}</Badge>
+              </div>
               <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 tracking-tight">{quiz.title}</h1>
               <p className="text-xs text-zinc-500 mt-1 font-mono">
                 Educator: <strong className="text-zinc-900">{quiz.creator_name}</strong> • {quiz.institution}
@@ -296,17 +299,6 @@ export const StudentQuizLanding = () => {
                   name="rollNumber"
                   placeholder="e.g. 2026-CSE-101"
                   value={studentInfo.rollNumber}
-                  onChange={handleChange}
-                  required
-                />
-              )}
-
-              {reqFields.includes('department') && (
-                <Input
-                  label="Department / Branch *"
-                  name="department"
-                  placeholder="e.g. Computer Science & Engineering"
-                  value={studentInfo.department}
                   onChange={handleChange}
                   required
                 />
@@ -371,4 +363,5 @@ export const StudentQuizLanding = () => {
     </div>
   );
 };
+
 
