@@ -25,17 +25,7 @@ const SORT_OPTIONS = [
   { value: "rank", label: "Rank Wise (Score)", icon: Trophy },
 ];
 
-// Debounce hook for real-time instant search
-function useDebounce(value, delay) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-}
+
 
 export const ResultsList = () => {
   const urlParams = new URLSearchParams(window.location.search);
@@ -49,8 +39,6 @@ export const ResultsList = () => {
   const [sortMode, setSortMode] = useState("latest");
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
-
-  const debouncedSearch = useDebounce(searchTerm, 250);
 
   // Initial load: Fetch quiz list and default to latest created quiz
   useEffect(() => {
@@ -89,7 +77,7 @@ export const ResultsList = () => {
     initialize();
   }, []);
 
-  // Fetch results when filters or debounced search change (after initialization)
+  // Fetch results when filters change (after initialization)
   useEffect(() => {
     if (!initialized) return;
 
@@ -99,7 +87,7 @@ export const ResultsList = () => {
         const res = await api.results.getAll({
           quizId: selectedQuizId || "all",
           department: departmentFilter,
-          search: debouncedSearch,
+          search: "",
         });
         if (res.success) {
           setResults(res.results || []);
@@ -114,7 +102,7 @@ export const ResultsList = () => {
       }
     }
     loadResults();
-  }, [selectedQuizId, departmentFilter, debouncedSearch, initialized]);
+  }, [selectedQuizId, departmentFilter, initialized]);
 
   // Build quiz options for Shadcn Select: Newest first, with "All Quizzes" at the end
   const quizSelectOptions = useMemo(() => {
@@ -134,7 +122,21 @@ export const ResultsList = () => {
     const attempted = [];
     const notAttempted = [];
 
+    const searchLower = searchTerm.toLowerCase();
+
     results.forEach((item) => {
+      if (searchLower) {
+        const matches = 
+          (item.participant_name || "").toLowerCase().includes(searchLower) ||
+          (item.roll_number || "").toLowerCase().includes(searchLower) ||
+          (item.participant_email || "").toLowerCase().includes(searchLower) ||
+          (item.department || "").toLowerCase().includes(searchLower) ||
+          (item.year || "").toLowerCase().includes(searchLower) ||
+          (item.college || "").toLowerCase().includes(searchLower);
+        
+        if (!matches) return;
+      }
+
       if (item.is_attempted) {
         attempted.push(item);
       } else {
@@ -161,7 +163,7 @@ export const ResultsList = () => {
 
     // Incomplete / not attempted submissions are always placed at the end of the results
     return [...attempted, ...notAttempted];
-  }, [results, sortMode]);
+  }, [results, sortMode, searchTerm]);
 
   const handleExportCSV = () => {
     if (sortedResults.length === 0) return;

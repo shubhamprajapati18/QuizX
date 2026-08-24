@@ -269,7 +269,7 @@ export const StudentQuizTake = () => {
   const progressPercent = Math.round((answeredCount / questions.length) * 100);
 
   return (
-    <div className="h-[100dvh] lg:h-screen lg:overflow-hidden bg-zinc-50 flex flex-col font-sans select-none">
+    <div className="h-[100dvh] lg:h-screen lg:overflow-hidden bg-zinc-50 flex flex-col font-sans">
       {/* Sticky Exam Top Bar */}
       <header className="sticky top-0 z-30 bg-zinc-900 text-white h-14 sm:h-16 px-3 sm:px-6 flex items-center justify-between border-b border-zinc-800 shadow-xs gap-2">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
