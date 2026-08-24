@@ -2,9 +2,7 @@ import supabase from './supabase';
 import bcrypt from 'bcryptjs/dist/bcrypt.js';
 import { parseDocumentFile } from '../utils/documentParser';
 import { generateQuizQuestions } from '../lib/geminiService';
-import supabase from "./supabase";
-import bcrypt from "bcryptjs/dist/bcrypt.js";
-import { parseDocumentFile } from "../utils/documentParser";
+
 
 // Helper to get current authenticated faculty user from localStorage
 function getCurrentFaculty() {
