@@ -7,6 +7,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Switch } from '../../components/ui/Switch';
 import { Alert } from '../../components/ui/Alert';
 import { Modal } from '../../components/ui/Modal';
+import { Select } from '../../components/ui/Select';
 import { api } from '../../services/api';
 import {
   Plus,
@@ -25,7 +26,10 @@ import {
   ArrowRight,
   ArrowLeft,
   Calendar,
-  Zap
+  Zap,
+  Share2,
+  RefreshCw,
+  AlertTriangle
 } from 'lucide-react';
 
 // Date formatting helpers for datetime-local <-> ISO UTC conversion
@@ -67,7 +71,7 @@ export const QuizBuilder = ({
     shuffle_options: false,
     show_score_immediately: true,
     show_correct_answers: true,
-    required_fields: ['name', 'roll_number', 'department']
+    required_fields: ['name', 'roll_number']
   });
 
   const [questions, setQuestions] = useState(initialQuestions.length > 0 ? initialQuestions : [
@@ -114,7 +118,7 @@ export const QuizBuilder = ({
               shuffle_options: !!q.shuffle_options,
               show_score_immediately: q.show_score_immediately !== undefined ? q.show_score_immediately : true,
               show_correct_answers: q.show_correct_answers !== undefined ? q.show_correct_answers : true,
-              required_fields: q.required_fields || ['name', 'roll_number', 'department']
+              required_fields: (q.required_fields || []).filter(f => f !== 'department')
             });
             if (q.questions && q.questions.length > 0) {
               setQuestions(q.questions);
@@ -518,6 +522,16 @@ export const QuizBuilder = ({
                 </div>
               </div>
 
+              {/* AI Confidence Flag Banner */}
+              {(q.is_flagged || (q.confidence_score !== undefined && q.confidence_score < 0.8) || q.flag_reason) && (
+                <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center gap-2.5 font-medium shadow-xs">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div>
+                    <strong className="font-bold">AI Review Flag:</strong> {q.flag_reason || 'Please verify question text, choices, and answer key selection.'}
+                  </div>
+                </div>
+              )}
+
               {/* Question Text */}
               <Textarea
                 placeholder="Enter question statement..."
@@ -760,7 +774,6 @@ export const QuizBuilder = ({
               {[
                 { id: 'name', label: 'Full Name (Required)', fixed: true },
                 { id: 'roll_number', label: 'Roll / ID Number' },
-                { id: 'department', label: 'Department / Branch' },
                 { id: 'year', label: 'Year / Semester' },
                 { id: 'college', label: 'College / Institute' },
                 { id: 'email', label: 'Email Address' }

@@ -7,17 +7,33 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "init-db": "node scripts/initDb.js"
+    "init-db": "node scripts/initDb.js",
+    "test": "jest --testPathPatterns=parsers/__tests__ --verbose",
+    "test:watch": "jest --testPathPatterns=parsers/__tests__ --watch",
+    "test:coverage": "jest --testPathPatterns=parsers/__tests__ --coverage"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/parsers/__tests__/**/*.test.js"
+    ],
+    "clearMocks": true
   },
   "dependencies": {
+    "@google/genai": "^2.18.0",
     "@supabase/supabase-js": "^2.48.1",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
+    "jszip": "^3.10.1",
     "mammoth": "^1.8.0",
     "multer": "^1.4.5-lts.1",
+    "node-html-parser": "^9.0.1",
     "pdf-parse": "^1.1.1"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2"
   }
 }

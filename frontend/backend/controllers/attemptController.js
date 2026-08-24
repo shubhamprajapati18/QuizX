@@ -34,6 +34,16 @@ exports.startAttempt = async (req, res) => {
       return res.status(400).json({ success: false, message: 'This quiz is not currently accepting responses.' });
     }
 
+    // Check Department Eligibility
+    const quizDept = (quiz.target_department || 'ALL').toUpperCase().trim();
+    const studentDept = (department || '').toUpperCase().trim();
+    if (quizDept !== 'ALL' && quizDept !== 'ALL DEPARTMENTS' && studentDept !== quizDept) {
+      return res.status(403).json({
+        success: false,
+        message: `This quiz is restricted to students from the ${quizDept} department.`
+      });
+    }
+
     // Check Access Code if required
     if (quiz.access_code && quiz.access_code.trim() !== '') {
       if (!accessCode || accessCode.trim() !== quiz.access_code.trim()) {
