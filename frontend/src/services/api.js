@@ -2,11 +2,14 @@ import supabase from './supabase';
 import bcrypt from 'bcryptjs/dist/bcrypt.js';
 import { parseDocumentFile } from '../utils/documentParser';
 import { generateQuizQuestions } from '../lib/geminiService';
+import supabase from "./supabase";
+import bcrypt from "bcryptjs/dist/bcrypt.js";
+import { parseDocumentFile } from "../utils/documentParser";
 
 // Helper to get current authenticated faculty user from localStorage
 function getCurrentFaculty() {
   try {
-    const saved = localStorage.getItem('quizx_faculty_user');
+    const saved = localStorage.getItem("quizx_faculty_user");
     return saved ? JSON.parse(saved) : null;
   } catch {
     return null;
@@ -15,8 +18,8 @@ function getCurrentFaculty() {
 
 // Generate unique 6-char alphanumeric code
 function generateQuizCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
   for (let i = 0; i < 6; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
@@ -50,22 +53,22 @@ export const api = {
   auth: {
     login: async ({ email, password }) => {
       if (!email || !password) {
-        throw new Error('Email and password are required.');
+        throw new Error("Email and password are required.");
       }
 
       const { data: faculty, error } = await supabase
-        .from('faculties')
-        .select('*')
-        .eq('email', email.toLowerCase().trim())
+        .from("faculties")
+        .select("*")
+        .eq("email", email.toLowerCase().trim())
         .single();
 
       if (error || !faculty) {
-        throw new Error('Invalid email or password.');
+        throw new Error("Invalid email or password.");
       }
 
       const isMatch = await bcrypt.compare(password, faculty.password_hash);
       if (!isMatch) {
-        throw new Error('Invalid email or password.');
+        throw new Error("Invalid email or password.");
       }
 
       const token = `token_${faculty.id}_${Date.now()}`;
@@ -75,31 +78,31 @@ export const api = {
         email: faculty.email,
         institution: faculty.institution,
         department: faculty.department,
-        role: faculty.role || 'faculty',
-        created_at: faculty.created_at
+        role: faculty.role || "faculty",
+        created_at: faculty.created_at,
       };
 
       return {
         success: true,
-        message: 'Login successful!',
+        message: "Login successful!",
         token,
-        faculty: facultyData
+        faculty: facultyData,
       };
     },
 
     register: async ({ name, email, password, institution, department }) => {
       if (!name || !email || !password) {
-        throw new Error('Name, email, and password are required.');
+        throw new Error("Name, email, and password are required.");
       }
 
       const { data: existingUser } = await supabase
-        .from('faculties')
-        .select('id')
-        .eq('email', email.toLowerCase().trim())
+        .from("faculties")
+        .select("id")
+        .eq("email", email.toLowerCase().trim())
         .maybeSingle();
 
       if (existingUser) {
-        throw new Error('An account with this email already exists.');
+        throw new Error("An account with this email already exists.");
       }
 
       const salt = await bcrypt.genSalt(10);
@@ -109,54 +112,64 @@ export const api = {
         name,
         email: email.toLowerCase().trim(),
         password_hash,
-        institution: institution || 'Independent Educator',
-        department: department || 'General',
-        role: 'faculty'
+        institution: institution || "Independent Educator",
+        department: department || "General",
+        role: "faculty",
       };
 
       const { data: inserted, error } = await supabase
-        .from('faculties')
+        .from("faculties")
         .insert([newFaculty])
-        .select('id, name, email, institution, department, role, created_at')
+        .select("id, name, email, institution, department, role, created_at")
         .single();
 
       if (error) {
-        throw new Error(error.message || 'Failed to create faculty account in database.');
+        throw new Error(
+          error.message || "Failed to create faculty account in database.",
+        );
       }
 
       const token = `token_${inserted.id}_${Date.now()}`;
 
       return {
         success: true,
-        message: 'Faculty account created successfully!',
+        message: "Faculty account created successfully!",
         token,
-        faculty: inserted
+        faculty: inserted,
       };
     },
 
     getProfile: async () => {
       const current = getCurrentFaculty();
       if (!current?.id) {
-        throw new Error('No active session found.');
+        throw new Error("No active session found.");
       }
 
       const { data: faculty, error } = await supabase
-        .from('faculties')
-        .select('id, name, email, institution, department, role, avatar_url, created_at')
-        .eq('id', current.id)
+        .from("faculties")
+        .select(
+          "id, name, email, institution, department, role, avatar_url, created_at",
+        )
+        .eq("id", current.id)
         .single();
 
       if (error || !faculty) {
-        throw new Error('Faculty profile not found.');
+        throw new Error("Faculty profile not found.");
       }
 
       return { success: true, faculty };
     },
 
-    updateProfile: async ({ name, institution, department, currentPassword, newPassword }) => {
+    updateProfile: async ({
+      name,
+      institution,
+      department,
+      currentPassword,
+      newPassword,
+    }) => {
       const current = getCurrentFaculty();
       if (!current?.id) {
-        throw new Error('Unauthorized');
+        throw new Error("Unauthorized");
       }
 
       const updateData = {};
@@ -166,19 +179,24 @@ export const api = {
 
       if (newPassword) {
         if (!currentPassword) {
-          throw new Error('Current password is required to set a new password.');
+          throw new Error(
+            "Current password is required to set a new password.",
+          );
         }
 
         const { data: faculty } = await supabase
-          .from('faculties')
-          .select('password_hash')
-          .eq('id', current.id)
+          .from("faculties")
+          .select("password_hash")
+          .eq("id", current.id)
           .single();
 
         if (faculty) {
-          const isMatch = await bcrypt.compare(currentPassword, faculty.password_hash);
+          const isMatch = await bcrypt.compare(
+            currentPassword,
+            faculty.password_hash,
+          );
           if (!isMatch) {
-            throw new Error('Current password is incorrect.');
+            throw new Error("Current password is incorrect.");
           }
 
           const salt = await bcrypt.genSalt(10);
@@ -187,18 +205,22 @@ export const api = {
       }
 
       const { data: updated, error } = await supabase
-        .from('faculties')
+        .from("faculties")
         .update(updateData)
-        .eq('id', current.id)
-        .select('id, name, email, institution, department, role')
+        .eq("id", current.id)
+        .select("id, name, email, institution, department, role")
         .single();
 
       if (error) {
-        throw new Error(error.message || 'Failed to update profile.');
+        throw new Error(error.message || "Failed to update profile.");
       }
 
-      return { success: true, message: 'Profile updated successfully!', faculty: updated };
-    }
+      return {
+        success: true,
+        message: "Profile updated successfully!",
+        faculty: updated,
+      };
+    },
   },
 
   // ==========================================
@@ -207,16 +229,16 @@ export const api = {
   quizzes: {
     getDashboardStats: async () => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const { data: quizzes, error: quizErr } = await supabase
-        .from('quizzes')
-        .select('id, status, total_marks, created_at')
-        .eq('faculty_id', current.id);
+        .from("quizzes")
+        .select("id, status, total_marks, created_at")
+        .eq("faculty_id", current.id);
 
       if (quizErr) throw quizErr;
 
-      const quizIds = (quizzes || []).map(q => q.id);
+      const quizIds = (quizzes || []).map((q) => q.id);
       let totalSubmissions = 0;
       let totalParticipants = 0;
       let totalScoreSum = 0;
@@ -225,19 +247,25 @@ export const api = {
 
       if (quizIds.length > 0) {
         const { data: attempts, error: attErr } = await supabase
-          .from('attempts')
-          .select('id, quiz_id, participant_name, roll_number, department, total_score, max_score, percentage, status, created_at')
-          .in('quiz_id', quizIds)
-          .order('created_at', { ascending: false });
+          .from("attempts")
+          .select(
+            "id, quiz_id, participant_name, roll_number, department, total_score, max_score, percentage, status, created_at",
+          )
+          .in("quiz_id", quizIds)
+          .order("created_at", { ascending: false });
 
         if (!attErr && attempts) {
-          const completedAttempts = attempts.filter(a => a.status === 'submitted' || a.status === 'timed_out');
+          const completedAttempts = attempts.filter(
+            (a) => a.status === "submitted" || a.status === "timed_out",
+          );
           totalSubmissions = completedAttempts.length;
 
-          const uniqueParticipants = new Set(attempts.map(a => `${a.participant_name}-${a.roll_number || ''}`));
+          const uniqueParticipants = new Set(
+            attempts.map((a) => `${a.participant_name}-${a.roll_number || ""}`),
+          );
           totalParticipants = uniqueParticipants.size;
 
-          completedAttempts.forEach(a => {
+          completedAttempts.forEach((a) => {
             totalScoreSum += Number(a.total_score || 0);
             totalMaxScoreSum += Number(a.max_score || 0);
           });
@@ -247,10 +275,13 @@ export const api = {
       }
 
       const totalQuizzes = quizzes ? quizzes.length : 0;
-      const activeQuizzes = quizzes ? quizzes.filter(q => q.status === 'live').length : 0;
-      const avgScorePercentage = totalSubmissions > 0 && totalMaxScoreSum > 0
-        ? Math.round((totalScoreSum / totalMaxScoreSum) * 100)
+      const activeQuizzes = quizzes
+        ? quizzes.filter((q) => q.status === "live").length
         : 0;
+      const avgScorePercentage =
+        totalSubmissions > 0 && totalMaxScoreSum > 0
+          ? Math.round((totalScoreSum / totalMaxScoreSum) * 100)
+          : 0;
 
       return {
         success: true,
@@ -259,41 +290,43 @@ export const api = {
           activeQuizzes,
           totalParticipants,
           totalSubmissions,
-          avgScorePercentage
+          avgScorePercentage,
         },
-        recentSubmissions
+        recentSubmissions,
       };
     },
 
     getAll: async (params = {}) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       let query = supabase
-        .from('quizzes')
-        .select(`
+        .from("quizzes")
+        .select(
+          `
           *,
           questions (count),
           attempts (count)
-        `)
-        .eq('faculty_id', current.id)
-        .order('created_at', { ascending: false });
+        `,
+        )
+        .eq("faculty_id", current.id)
+        .order("created_at", { ascending: false });
 
-      if (params.status && params.status !== 'all') {
-        query = query.eq('status', params.status);
+      if (params.status && params.status !== "all") {
+        query = query.eq("status", params.status);
       }
 
       if (params.search) {
-        query = query.ilike('title', `%${params.search}%`);
+        query = query.ilike("title", `%${params.search}%`);
       }
 
       const { data: quizzes, error } = await query;
       if (error) throw error;
 
-      const formattedQuizzes = (quizzes || []).map(q => ({
+      const formattedQuizzes = (quizzes || []).map((q) => ({
         ...q,
         question_count: q.questions ? q.questions[0]?.count || 0 : 0,
-        participant_count: q.attempts ? q.attempts[0]?.count || 0 : 0
+        participant_count: q.attempts ? q.attempts[0]?.count || 0 : 0,
       }));
 
       return { success: true, quizzes: formattedQuizzes };
@@ -301,24 +334,24 @@ export const api = {
 
     getById: async (id) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const { data: quiz, error } = await supabase
-        .from('quizzes')
-        .select('*')
-        .eq('id', id)
-        .eq('faculty_id', current.id)
+        .from("quizzes")
+        .select("*")
+        .eq("id", id)
+        .eq("faculty_id", current.id)
         .single();
 
       if (error || !quiz) {
-        throw new Error('Quiz not found or unauthorized.');
+        throw new Error("Quiz not found or unauthorized.");
       }
 
       const { data: questions, error: qErr } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('quiz_id', id)
-        .order('order_index', { ascending: true });
+        .from("questions")
+        .select("*")
+        .eq("quiz_id", id)
+        .order("order_index", { ascending: true });
 
       if (qErr) throw qErr;
 
@@ -326,27 +359,42 @@ export const api = {
         success: true,
         quiz: {
           ...quiz,
-          questions: questions || []
-        }
+          questions: questions || [],
+        },
       };
     },
 
     getByCodePublic: async (quizCode) => {
       const { data: quiz, error } = await supabase
-        .from('quizzes')
-        .select(`
-          *,
+        .from("quizzes")
+        .select(
+          `
+          id,
+          quiz_code,
+          title,
+          description,
+          instructions,
+          duration_minutes,
+          start_time,
+          end_time,
+          max_attempts,
+          status,
+          is_published,
+          access_code,
+          required_fields,
+          total_marks,
           faculties (
             name,
             institution
           ),
           questions (count)
-        `)
-        .eq('quiz_code', quizCode.toUpperCase().trim())
+        `,
+        )
+        .eq("quiz_code", quizCode.toUpperCase().trim())
         .single();
 
       if (error || !quiz) {
-        throw new Error('Quiz not found. Please verify the quiz code or link.');
+        throw new Error("Quiz not found. Please verify the quiz code or link.");
       }
 
       return {
@@ -364,18 +412,22 @@ export const api = {
           status: quiz.status,
           is_published: quiz.is_published,
           has_access_code: !!quiz.access_code,
-          required_fields: (quiz.required_fields || ['name', 'roll_number']).filter(f => f !== 'department'),
+          required_fields: quiz.required_fields || [
+            "name",
+            "roll_number",
+            "department",
+          ],
           total_marks: quiz.total_marks || 0,
-          creator_name: quiz.faculties?.name || 'Educator',
-          institution: quiz.faculties?.institution || 'Academic Institute',
-          question_count: quiz.questions ? quiz.questions[0]?.count || 0 : 0
-        }
+          creator_name: quiz.faculties?.name || "Educator",
+          institution: quiz.faculties?.institution || "Academic Institute",
+          question_count: quiz.questions ? quiz.questions[0]?.count || 0 : 0,
+        },
       };
     },
 
     create: async (quizData) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const {
         title,
@@ -393,39 +445,49 @@ export const api = {
         required_fields,
         questions,
         status,
-        is_published
+        is_published,
       } = quizData;
 
-      if (!title) throw new Error('Quiz title is required.');
+      if (!title) throw new Error("Quiz title is required.");
 
       let code = generateQuizCode();
-      const totalMarks = (questions || []).reduce((acc, q) => acc + (Number(q.marks) || 1), 0);
+      const totalMarks = (questions || []).reduce(
+        (acc, q) => acc + (Number(q.marks) || 1),
+        0,
+      );
 
       const newQuiz = {
         quiz_code: code,
         faculty_id: current.id,
         title,
-        description: description || '',
-        instructions: instructions || '',
+        description: description || "",
+        instructions: instructions || "",
         duration_minutes: Number(duration_minutes) || 30,
         start_time: sanitizeDatetime(start_time),
         end_time: sanitizeDatetime(end_time),
         max_attempts: Number(max_attempts) || 1,
-        status: status || 'draft',
-        is_published: status === 'live' || status === 'scheduled' || !!is_published,
+        status: status || "draft",
+        is_published:
+          status === "live" || status === "scheduled" || !!is_published,
         access_code: access_code || null,
         shuffle_questions: !!shuffle_questions,
         shuffle_options: !!shuffle_options,
-        show_score_immediately: show_score_immediately !== undefined ? show_score_immediately : true,
-        show_correct_answers: show_correct_answers !== undefined ? show_correct_answers : true,
-        required_fields: (required_fields || ['name', 'roll_number']).filter(f => f !== 'department'),
-        total_marks: totalMarks
+        show_score_immediately:
+          show_score_immediately !== undefined ? show_score_immediately : true,
+        show_correct_answers:
+          show_correct_answers !== undefined ? show_correct_answers : true,
+        required_fields: required_fields || [
+          "name",
+          "roll_number",
+          "department",
+        ],
+        total_marks: totalMarks,
       };
 
-      let { data: insertedQuiz, error: quizErr } = await supabase
-        .from('quizzes')
+      const { data: insertedQuiz, error: quizErr } = await supabase
+        .from("quizzes")
         .insert([newQuiz])
-        .select('*')
+        .select("*")
         .single();
 
       if (quizErr) throw quizErr;
@@ -433,28 +495,30 @@ export const api = {
       if (questions && questions.length > 0) {
         const questionRecords = questions.map((q, idx) => ({
           quiz_id: insertedQuiz.id,
-          question_text: q.question_text || 'Untitled Question',
-          question_type: q.question_type || 'mcq',
+          question_text: q.question_text || "Untitled Question",
+          question_type: q.question_type || "mcq",
           options: q.options || [],
-          correct_answer: q.correct_answer || (q.options && q.options[0] ? q.options[0].id : 'opt_1'),
+          correct_answer:
+            q.correct_answer ||
+            (q.options && q.options[0] ? q.options[0].id : "opt_1"),
           marks: Number(q.marks) || 1,
           order_index: idx,
-          explanation: q.explanation || ''
+          explanation: q.explanation || "",
         }));
 
-        await supabase.from('questions').insert(questionRecords);
+        await supabase.from("questions").insert(questionRecords);
       }
 
       return {
         success: true,
-        message: 'Quiz created successfully!',
-        quiz: insertedQuiz
+        message: "Quiz created successfully!",
+        quiz: insertedQuiz,
       };
     },
 
     update: async (id, quizData) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const {
         title,
@@ -472,82 +536,98 @@ export const api = {
         required_fields,
         questions,
         status,
-        is_published
+        is_published,
       } = quizData;
 
-      const totalMarks = (questions || []).reduce((acc, q) => acc + (Number(q.marks) || 1), 0);
+      const totalMarks = (questions || []).reduce(
+        (acc, q) => acc + (Number(q.marks) || 1),
+        0,
+      );
 
       const updateFields = {};
       if (title !== undefined) updateFields.title = title;
       if (description !== undefined) updateFields.description = description || '';
       if (instructions !== undefined) updateFields.instructions = instructions;
-      if (duration_minutes !== undefined) updateFields.duration_minutes = Number(duration_minutes);
-      if (start_time !== undefined) updateFields.start_time = sanitizeDatetime(start_time);
-      if (end_time !== undefined) updateFields.end_time = sanitizeDatetime(end_time);
-      if (max_attempts !== undefined) updateFields.max_attempts = Number(max_attempts);
-      if (access_code !== undefined) updateFields.access_code = access_code || null;
-      if (shuffle_questions !== undefined) updateFields.shuffle_questions = !!shuffle_questions;
-      if (shuffle_options !== undefined) updateFields.shuffle_options = !!shuffle_options;
-      if (show_score_immediately !== undefined) updateFields.show_score_immediately = !!show_score_immediately;
-      if (show_correct_answers !== undefined) updateFields.show_correct_answers = !!show_correct_answers;
-      if (required_fields !== undefined) updateFields.required_fields = required_fields.filter(f => f !== 'department');
+      if (duration_minutes !== undefined)
+        updateFields.duration_minutes = Number(duration_minutes);
+      if (start_time !== undefined)
+        updateFields.start_time = sanitizeDatetime(start_time);
+      if (end_time !== undefined)
+        updateFields.end_time = sanitizeDatetime(end_time);
+      if (max_attempts !== undefined)
+        updateFields.max_attempts = Number(max_attempts);
+      if (access_code !== undefined)
+        updateFields.access_code = access_code || null;
+      if (shuffle_questions !== undefined)
+        updateFields.shuffle_questions = !!shuffle_questions;
+      if (shuffle_options !== undefined)
+        updateFields.shuffle_options = !!shuffle_options;
+      if (show_score_immediately !== undefined)
+        updateFields.show_score_immediately = !!show_score_immediately;
+      if (show_correct_answers !== undefined)
+        updateFields.show_correct_answers = !!show_correct_answers;
+      if (required_fields !== undefined)
+        updateFields.required_fields = required_fields;
       if (status !== undefined) updateFields.status = status;
-      if (is_published !== undefined) updateFields.is_published = !!is_published;
+      if (is_published !== undefined)
+        updateFields.is_published = !!is_published;
       if (questions) updateFields.total_marks = totalMarks;
 
-      let { data: updatedQuiz, error } = await supabase
-        .from('quizzes')
+      const { data: updatedQuiz, error } = await supabase
+        .from("quizzes")
         .update(updateFields)
-        .eq('id', id)
-        .eq('faculty_id', current.id)
-        .select('*')
+        .eq("id", id)
+        .eq("faculty_id", current.id)
+        .select("*")
         .single();
 
       if (error) throw error;
 
       if (questions) {
-        await supabase.from('questions').delete().eq('quiz_id', id);
+        await supabase.from("questions").delete().eq("quiz_id", id);
 
         if (questions.length > 0) {
           const questionRecords = questions.map((q, idx) => ({
             quiz_id: id,
-            question_text: q.question_text || 'Untitled Question',
-            question_type: q.question_type || 'mcq',
+            question_text: q.question_text || "Untitled Question",
+            question_type: q.question_type || "mcq",
             options: q.options || [],
-            correct_answer: q.correct_answer || (q.options && q.options[0] ? q.options[0].id : 'opt_1'),
+            correct_answer:
+              q.correct_answer ||
+              (q.options && q.options[0] ? q.options[0].id : "opt_1"),
             marks: Number(q.marks) || 1,
             order_index: idx,
-            explanation: q.explanation || ''
+            explanation: q.explanation || "",
           }));
-          await supabase.from('questions').insert(questionRecords);
+          await supabase.from("questions").insert(questionRecords);
         }
       }
 
       return {
         success: true,
-        message: 'Quiz updated successfully!',
-        quiz: updatedQuiz
+        message: "Quiz updated successfully!",
+        quiz: updatedQuiz,
       };
     },
 
     duplicate: async (id) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const { data: originalQuiz } = await supabase
-        .from('quizzes')
-        .select('*')
-        .eq('id', id)
-        .eq('faculty_id', current.id)
+        .from("quizzes")
+        .select("*")
+        .eq("id", id)
+        .eq("faculty_id", current.id)
         .single();
 
-      if (!originalQuiz) throw new Error('Original quiz not found.');
+      if (!originalQuiz) throw new Error("Original quiz not found.");
 
       const { data: originalQuestions } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('quiz_id', id)
-        .order('order_index', { ascending: true });
+        .from("questions")
+        .select("*")
+        .eq("quiz_id", id)
+        .order("order_index", { ascending: true });
 
       const clonedQuiz = {
         quiz_code: generateQuizCode(),
@@ -559,27 +639,27 @@ export const api = {
         start_time: null,
         end_time: null,
         max_attempts: originalQuiz.max_attempts,
-        status: 'draft',
+        status: "draft",
         is_published: false,
         access_code: originalQuiz.access_code,
         shuffle_questions: originalQuiz.shuffle_questions,
         shuffle_options: originalQuiz.shuffle_options,
         show_score_immediately: originalQuiz.show_score_immediately,
         show_correct_answers: originalQuiz.show_correct_answers,
-        required_fields: (originalQuiz.required_fields || []).filter(f => f !== 'department'),
-        total_marks: originalQuiz.total_marks
+        required_fields: originalQuiz.required_fields,
+        total_marks: originalQuiz.total_marks,
       };
 
       const { data: newQuiz, error: insertErr } = await supabase
-        .from('quizzes')
+        .from("quizzes")
         .insert([clonedQuiz])
-        .select('*')
+        .select("*")
         .single();
 
       if (insertErr) throw insertErr;
 
       if (originalQuestions && originalQuestions.length > 0) {
-        const clonedQuestions = originalQuestions.map(q => ({
+        const clonedQuestions = originalQuestions.map((q) => ({
           quiz_id: newQuiz.id,
           question_text: q.question_text,
           question_type: q.question_type,
@@ -587,34 +667,35 @@ export const api = {
           correct_answer: q.correct_answer,
           marks: q.marks,
           order_index: q.order_index,
-          explanation: q.explanation
+          explanation: q.explanation,
         }));
 
-        await supabase.from('questions').insert(clonedQuestions);
+        await supabase.from("questions").insert(clonedQuestions);
       }
 
       return {
         success: true,
-        message: 'Quiz duplicated successfully!',
-        quiz: newQuiz
+        message: "Quiz duplicated successfully!",
+        quiz: newQuiz,
       };
     },
 
     togglePublish: async (id, statusData) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
-      const newStatus = statusData.status || (statusData.is_published ? 'live' : 'draft');
+      const newStatus =
+        statusData.status || (statusData.is_published ? "live" : "draft");
 
       const { data: updated, error } = await supabase
-        .from('quizzes')
+        .from("quizzes")
         .update({
           status: newStatus,
-          is_published: newStatus === 'live' || newStatus === 'scheduled'
+          is_published: newStatus === "live" || newStatus === "scheduled",
         })
-        .eq('id', id)
-        .eq('faculty_id', current.id)
-        .select('*')
+        .eq("id", id)
+        .eq("faculty_id", current.id)
+        .select("*")
         .single();
 
       if (error) throw error;
@@ -622,24 +703,24 @@ export const api = {
       return {
         success: true,
         message: `Quiz status set to ${newStatus}.`,
-        quiz: updated
+        quiz: updated,
       };
     },
 
     delete: async (id) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const { error } = await supabase
-        .from('quizzes')
+        .from("quizzes")
         .delete()
-        .eq('id', id)
-        .eq('faculty_id', current.id);
+        .eq("id", id)
+        .eq("faculty_id", current.id);
 
       if (error) throw error;
 
-      return { success: true, message: 'Quiz deleted successfully.' };
-    }
+      return { success: true, message: "Quiz deleted successfully." };
+    },
   },
 
   // ==========================================
@@ -647,38 +728,52 @@ export const api = {
   // ==========================================
   import: {
     uploadDocument: async (formData) => {
-      const file = formData.get('file') || formData.get('document');
-      if (!file) throw new Error('No document file selected.');
+      const file = formData.get("file") || formData.get("document");
+      if (!file) throw new Error("No document file selected.");
       return await parseDocumentFile(file);
-    }
+    },
   },
 
   // ==========================================
   // 4. STUDENT ATTEMPTS API
   // ==========================================
   attempts: {
-    start: async ({ quizId, accessCode, name, email, rollNumber, year, college }) => {
+    start: async ({
+      quizId,
+      accessCode,
+      name,
+      email,
+      rollNumber,
+      department,
+      year,
+      college,
+    }) => {
       if (!quizId || !name) {
-        throw new Error('Quiz ID and Student Name are required.');
+        throw new Error("Quiz ID and Student Name are required.");
       }
 
       const { data: quiz, error: quizErr } = await supabase
-        .from('quizzes')
-        .select('*')
-        .eq('id', quizId)
+        .from("quizzes")
+        .select("*")
+        .eq("id", quizId)
         .single();
 
       if (quizErr || !quiz) {
-        throw new Error('Quiz not found.');
-      }
-      // Validate quiz is open
-      if (!quiz.is_published || quiz.status === 'closed' || quiz.status === 'archived' || quiz.status === 'draft') {
-        throw new Error('This quiz is not currently accepting responses.');
+        throw new Error("Quiz not found.");
       }
 
-      if (quiz.access_code && quiz.access_code.trim() !== '') {
+      if (
+        !quiz.is_published ||
+        quiz.status === "closed" ||
+        quiz.status === "archived" ||
+        quiz.status === "draft"
+      ) {
+        throw new Error("This quiz is not currently accepting responses.");
+      }
+
+      if (quiz.access_code && quiz.access_code.trim() !== "") {
         if (!accessCode || accessCode.trim() !== quiz.access_code.trim()) {
-          throw new Error('Invalid Quiz Access Passcode.');
+          throw new Error("Invalid Quiz Access Passcode.");
         }
       }
 
@@ -686,24 +781,28 @@ export const api = {
       if (quiz.start_time) {
         const startTime = new Date(quiz.start_time);
         if (startTime.getTime() - now.getTime() > 120000) {
-          throw new Error(`This quiz has not started yet. (Scheduled for ${startTime.toLocaleString()})`);
+          throw new Error(
+            `This quiz has not started yet. (Scheduled for ${startTime.toLocaleString()})`,
+          );
         }
       }
       if (quiz.end_time) {
         const endTime = new Date(quiz.end_time);
         if (endTime.getTime() < now.getTime()) {
-          throw new Error(`This quiz has closed. (Ended at ${endTime.toLocaleString()})`);
+          throw new Error(
+            `This quiz has closed. (Ended at ${endTime.toLocaleString()})`,
+          );
         }
       }
 
       // Check existing active attempt
       const { data: existingActive } = await supabase
-        .from('attempts')
-        .select('id, start_time, status')
-        .eq('quiz_id', quiz.id)
-        .eq('participant_name', name.trim())
-        .eq('status', 'in_progress')
-        .order('start_time', { ascending: false })
+        .from("attempts")
+        .select("id, start_time, status")
+        .eq("quiz_id", quiz.id)
+        .eq("participant_name", name.trim())
+        .eq("status", "in_progress")
+        .order("start_time", { ascending: false })
         .limit(1)
         .maybeSingle();
 
@@ -714,10 +813,12 @@ export const api = {
 
         if (Date.now() < deadlineMs) {
           let { data: questions } = await supabase
-            .from('questions')
-            .select('id, question_text, question_type, options, marks, order_index')
-            .eq('quiz_id', quiz.id)
-            .order('order_index', { ascending: true });
+            .from("questions")
+            .select(
+              "id, question_text, question_type, options, marks, order_index",
+            )
+            .eq("quiz_id", quiz.id)
+            .order("order_index", { ascending: true });
 
           return {
             success: true,
@@ -731,9 +832,9 @@ export const api = {
               start_time: existingActive.start_time,
               deadline: new Date(deadlineMs).toISOString(),
               show_score_immediately: quiz.show_score_immediately,
-              show_correct_answers: quiz.show_correct_answers
+              show_correct_answers: quiz.show_correct_answers,
             },
-            questions: questions || []
+            questions: questions || [],
           };
         }
       }
@@ -747,31 +848,33 @@ export const api = {
         year: year || null,
         college: college || null,
         start_time: startTime,
-        status: 'in_progress'
+        status: "in_progress",
       };
 
       const { data: insertedAttempt, error: attErr } = await supabase
-        .from('attempts')
+        .from("attempts")
         .insert([attemptRecord])
-        .select('*')
+        .select("*")
         .single();
 
       if (attErr) throw attErr;
 
       let { data: questions } = await supabase
-        .from('questions')
-        .select('id, question_text, question_type, options, marks, order_index')
-        .eq('quiz_id', quiz.id)
-        .order('order_index', { ascending: true });
+        .from("questions")
+        .select("id, question_text, question_type, options, marks, order_index")
+        .eq("quiz_id", quiz.id)
+        .order("order_index", { ascending: true });
 
       questions = questions || [];
       if (quiz.shuffle_questions) {
         questions = shuffleArray(questions);
       }
       if (quiz.shuffle_options) {
-        questions = questions.map(q => ({
+        questions = questions.map((q) => ({
           ...q,
-          options: Array.isArray(q.options) ? shuffleArray(q.options) : q.options
+          options: Array.isArray(q.options)
+            ? shuffleArray(q.options)
+            : q.options,
         }));
       }
 
@@ -779,7 +882,10 @@ export const api = {
       const startTimeMs = new Date(startTime).getTime();
       const allowedDurationMs = durationMinutes * 60 * 1000;
       const deadline = new Date(startTimeMs + allowedDurationMs).toISOString();
-      const remainingSeconds = Math.max(0, Math.floor((startTimeMs + allowedDurationMs - Date.now()) / 1000));
+      const remainingSeconds = Math.max(
+        0,
+        Math.floor((startTimeMs + allowedDurationMs - Date.now()) / 1000),
+      );
 
       return {
         success: true,
@@ -793,41 +899,46 @@ export const api = {
           start_time: startTime,
           deadline,
           show_score_immediately: quiz.show_score_immediately,
-          show_correct_answers: quiz.show_correct_answers
+          show_correct_answers: quiz.show_correct_answers,
         },
-        questions
+        questions,
       };
     },
 
     getActive: async (attemptId) => {
       const { data: attempt, error: attErr } = await supabase
-        .from('attempts')
-        .select('*, quizzes(*)')
-        .eq('id', attemptId)
+        .from("attempts")
+        .select("*, quizzes(*)")
+        .eq("id", attemptId)
         .single();
 
-      if (attErr || !attempt) throw new Error('Attempt not found.');
+      if (attErr || !attempt) throw new Error("Attempt not found.");
 
       const quiz = attempt.quizzes;
       const durationMinutes = Number(quiz?.duration_minutes) || 30;
-      const startTimeMs = attempt.start_time ? new Date(attempt.start_time).getTime() : Date.now();
+      const startTimeMs = attempt.start_time
+        ? new Date(attempt.start_time).getTime()
+        : Date.now();
       const allowedDurationMs = durationMinutes * 60 * 1000;
       const deadline = new Date(startTimeMs + allowedDurationMs).toISOString();
-      const remainingSeconds = Math.max(0, Math.floor((startTimeMs + allowedDurationMs - Date.now()) / 1000));
+      const remainingSeconds = Math.max(
+        0,
+        Math.floor((startTimeMs + allowedDurationMs - Date.now()) / 1000),
+      );
 
       let { data: questions } = await supabase
-        .from('questions')
-        .select('id, question_text, question_type, options, marks, order_index')
-        .eq('quiz_id', quiz.id)
-        .order('order_index', { ascending: true });
+        .from("questions")
+        .select("id, question_text, question_type, options, marks, order_index")
+        .eq("quiz_id", quiz.id)
+        .order("order_index", { ascending: true });
 
       const { data: savedAnswers } = await supabase
-        .from('answers')
-        .select('question_id, selected_option')
-        .eq('attempt_id', attemptId);
+        .from("answers")
+        .select("question_id, selected_option")
+        .eq("attempt_id", attemptId);
 
       const answersMap = {};
-      (savedAnswers || []).forEach(a => {
+      (savedAnswers || []).forEach((a) => {
         answersMap[a.question_id] = a.selected_option;
       });
 
@@ -844,43 +955,42 @@ export const api = {
           deadline,
           status: attempt.status,
           show_score_immediately: quiz.show_score_immediately,
-          show_correct_answers: quiz.show_correct_answers
+          show_correct_answers: quiz.show_correct_answers,
         },
         questions: questions || [],
-        savedAnswers: answersMap
+        savedAnswers: answersMap,
       };
     },
 
     saveResponse: async (attemptId, { questionId, selectedOption }) => {
-      const { error } = await supabase
-        .from('answers')
-        .upsert(
-          {
-            attempt_id: attemptId,
-            question_id: questionId,
-            selected_option: selectedOption,
-            answered_at: new Date().toISOString()
-          },
-          { onConflict: 'attempt_id,question_id' }
-        );
+      const { error } = await supabase.from("answers").upsert(
+        {
+          attempt_id: attemptId,
+          question_id: questionId,
+          selected_option: selectedOption,
+          answered_at: new Date().toISOString(),
+        },
+        { onConflict: "attempt_id,question_id" },
+      );
 
       if (error) throw error;
       return { success: true };
     },
 
     syncBatch: async (attemptId, { answers }) => {
-      if (!Array.isArray(answers) || answers.length === 0) return { success: true };
+      if (!Array.isArray(answers) || answers.length === 0)
+        return { success: true };
 
-      const records = answers.map(a => ({
+      const records = answers.map((a) => ({
         attempt_id: attemptId,
         question_id: a.questionId,
         selected_option: a.selectedOption,
-        answered_at: new Date().toISOString()
+        answered_at: new Date().toISOString(),
       }));
 
       const { error } = await supabase
-        .from('answers')
-        .upsert(records, { onConflict: 'attempt_id,question_id' });
+        .from("answers")
+        .upsert(records, { onConflict: "attempt_id,question_id" });
 
       if (error) throw error;
       return { success: true };
@@ -888,33 +998,33 @@ export const api = {
 
     submit: async (attemptId) => {
       const { data: attempt, error: attErr } = await supabase
-        .from('attempts')
-        .select('*, quizzes(*)')
-        .eq('id', attemptId)
+        .from("attempts")
+        .select("*, quizzes(*)")
+        .eq("id", attemptId)
         .single();
 
-      if (attErr || !attempt) throw new Error('Attempt not found.');
+      if (attErr || !attempt) throw new Error("Attempt not found.");
 
       const quiz = attempt.quizzes;
 
       const { data: questions } = await supabase
-        .from('questions')
-        .select('id, correct_answer, marks')
-        .eq('quiz_id', quiz.id);
+        .from("questions")
+        .select("id, correct_answer, marks")
+        .eq("quiz_id", quiz.id);
 
       const { data: answers } = await supabase
-        .from('answers')
-        .select('*')
-        .eq('attempt_id', attemptId);
+        .from("answers")
+        .select("*")
+        .eq("attempt_id", attemptId);
 
       const answerMap = new Map();
-      (answers || []).forEach(a => answerMap.set(a.question_id, a));
+      (answers || []).forEach((a) => answerMap.set(a.question_id, a));
 
       let totalScore = 0;
       let maxScore = 0;
       const gradedAnswers = [];
 
-      (questions || []).forEach(q => {
+      (questions || []).forEach((q) => {
         const qMarks = Number(q.marks) || 1;
         maxScore += qMarks;
 
@@ -930,36 +1040,39 @@ export const api = {
           selected_option: selected,
           is_correct: isCorrect,
           marks_awarded: awarded,
-          answered_at: studentAns?.answered_at || new Date().toISOString()
+          answered_at: studentAns?.answered_at || new Date().toISOString(),
         });
       });
 
       if (gradedAnswers.length > 0) {
         await supabase
-          .from('answers')
-          .upsert(gradedAnswers, { onConflict: 'attempt_id,question_id' });
+          .from("answers")
+          .upsert(gradedAnswers, { onConflict: "attempt_id,question_id" });
       }
 
-      const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 100 * 100) / 100 : 0;
+      const percentage =
+        maxScore > 0
+          ? Math.round((totalScore / maxScore) * 100 * 100) / 100
+          : 0;
 
       const { data: updatedAttempt, error: updateErr } = await supabase
-        .from('attempts')
+        .from("attempts")
         .update({
-          status: 'submitted',
+          status: "submitted",
           end_time: new Date().toISOString(),
           total_score: totalScore,
           max_score: maxScore,
-          percentage
+          percentage,
         })
-        .eq('id', attemptId)
-        .select('*')
+        .eq("id", attemptId)
+        .select("*")
         .single();
 
       if (updateErr) throw updateErr;
 
       return {
         success: true,
-        message: 'Quiz submitted successfully!',
+        message: "Quiz submitted successfully!",
         result: {
           attemptId: updatedAttempt.id,
           totalScore: updatedAttempt.total_score,
@@ -967,40 +1080,40 @@ export const api = {
           percentage: updatedAttempt.percentage,
           status: updatedAttempt.status,
           show_score_immediately: quiz.show_score_immediately,
-          show_correct_answers: quiz.show_correct_answers
-        }
+          show_correct_answers: quiz.show_correct_answers,
+        },
       };
     },
 
     getResult: async (attemptId) => {
       const { data: attempt, error: attErr } = await supabase
-        .from('attempts')
-        .select('*, quizzes(*)')
-        .eq('id', attemptId)
+        .from("attempts")
+        .select("*, quizzes(*)")
+        .eq("id", attemptId)
         .single();
 
-      if (attErr || !attempt) throw new Error('Attempt not found.');
+      if (attErr || !attempt) throw new Error("Attempt not found.");
 
       const quiz = attempt.quizzes;
 
       const { data: questions } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('quiz_id', quiz.id)
-        .order('order_index', { ascending: true });
+        .from("questions")
+        .select("*")
+        .eq("quiz_id", quiz.id)
+        .order("order_index", { ascending: true });
 
       const { data: answers } = await supabase
-        .from('answers')
-        .select('*')
-        .eq('attempt_id', attemptId);
+        .from("answers")
+        .select("*")
+        .eq("attempt_id", attemptId);
 
       const answerMap = new Map();
-      (answers || []).forEach(a => answerMap.set(a.question_id, a));
+      (answers || []).forEach((a) => answerMap.set(a.question_id, a));
 
       const showScoreImmediately = quiz.show_score_immediately !== false;
       const showCorrectAnswers = quiz.show_correct_answers !== false;
 
-      const breakdown = (questions || []).map(q => {
+      const breakdown = (questions || []).map((q) => {
         const a = answerMap.get(q.id);
         const item = {
           id: q.id,
@@ -1009,7 +1122,7 @@ export const api = {
           selected_option: a ? a.selected_option : null,
           marks: q.marks,
           marks_awarded: a ? a.marks_awarded : 0,
-          is_correct: a ? a.is_correct : false
+          is_correct: a ? a.is_correct : false,
         };
 
         if (showCorrectAnswers) {
@@ -1034,7 +1147,7 @@ export const api = {
         total_score: attempt.total_score,
         max_score: attempt.max_score,
         percentage: attempt.percentage,
-        questions: breakdown
+        questions: breakdown,
       };
 
       return {
@@ -1048,11 +1161,11 @@ export const api = {
           title: quiz.title,
           description: quiz.description,
           show_score_immediately: showScoreImmediately,
-          show_correct_answers: showCorrectAnswers
+          show_correct_answers: showCorrectAnswers,
         },
-        breakdown
+        breakdown,
       };
-    }
+    },
   },
 
   // ==========================================
@@ -1061,86 +1174,122 @@ export const api = {
   results: {
     getAll: async (params = {}) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
+      // Fetch quizzes ordered by created_at DESC (newest at the top)
       const { data: quizzes } = await supabase
-        .from('quizzes')
-        .select('id, title, quiz_code')
-        .eq('faculty_id', current.id);
+        .from("quizzes")
+        .select("id, title, quiz_code, created_at")
+        .eq("faculty_id", current.id)
+        .order("created_at", { ascending: false });
 
       const facultyQuizMap = new Map();
-      (quizzes || []).forEach(q => facultyQuizMap.set(q.id, q));
+      (quizzes || []).forEach((q) => facultyQuizMap.set(q.id, q));
       const facultyQuizIds = Array.from(facultyQuizMap.keys());
 
       if (facultyQuizIds.length === 0) {
-        return { success: true, results: [], quizzes: [] };
+        return { success: true, results: [], quizzes: quizzes || [] };
       }
 
       let query = supabase
-        .from('attempts')
-        .select('*')
-        .in('quiz_id', facultyQuizIds)
-        .order('created_at', { ascending: false });
+        .from("attempts")
+        .select("*")
+        .in("quiz_id", facultyQuizIds)
+        .order("created_at", { ascending: false });
 
-      if (params.quizId && params.quizId !== 'all') {
-        query = query.eq('quiz_id', params.quizId);
+      if (params.quizId && params.quizId !== "all") {
+        query = query.eq("quiz_id", params.quizId);
       }
-      if (params.department && params.department !== 'all') {
-        query = query.ilike('department', `%${params.department}%`);
+      if (params.department && params.department !== "all") {
+        query = query.ilike("department", `%${params.department}%`);
       }
-      if (params.search) {
-        query = query.or(`participant_name.ilike.%${params.search}%,roll_number.ilike.%${params.search}%,participant_email.ilike.%${params.search}%`);
+      if (params.search && params.search.trim()) {
+        const s = params.search.trim();
+        query = query.or(
+          `participant_name.ilike.%${s}%,roll_number.ilike.%${s}%,participant_email.ilike.%${s}%,department.ilike.%${s}%,year.ilike.%${s}%,college.ilike.%${s}%`
+        );
       }
 
       const { data: attempts, error } = await query;
       if (error) throw error;
 
-      const formattedResults = (attempts || []).map(att => {
+      // Identify which attempts have at least one answered question
+      const attemptIds = (attempts || []).map((a) => a.id);
+      const answeredAttemptSet = new Set();
+
+      if (attemptIds.length > 0) {
+        const { data: answersData } = await supabase
+          .from("answers")
+          .select("attempt_id, selected_option")
+          .in("attempt_id", attemptIds);
+
+        (answersData || []).forEach((ans) => {
+          if (
+            ans.selected_option !== null &&
+            ans.selected_option !== undefined &&
+            ans.selected_option !== ""
+          ) {
+            answeredAttemptSet.add(ans.attempt_id);
+          }
+        });
+      }
+
+      const formattedResults = (attempts || []).map((att) => {
         const qInfo = facultyQuizMap.get(att.quiz_id);
+        const isAttempted = answeredAttemptSet.has(att.id);
         return {
           ...att,
-          quiz_title: qInfo ? qInfo.title : 'Unknown Quiz',
-          quiz_code: qInfo ? qInfo.quiz_code : ''
+          quiz_title: qInfo ? qInfo.title : "Unknown Quiz",
+          quiz_code: qInfo ? qInfo.quiz_code : "",
+          is_attempted: isAttempted,
+          display_status: isAttempted
+            ? att.status === "submitted"
+              ? "SUBMITTED"
+              : att.status === "timed_out"
+              ? "TIMED OUT"
+              : "IN PROGRESS"
+            : "NOT ATTEMPTED",
         };
       });
 
       return {
         success: true,
         results: formattedResults,
-        quizzes: quizzes || []
+        quizzes: quizzes || [],
       };
     },
 
     getSubmissionDetail: async (attemptId) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const { data: attempt, error: attErr } = await supabase
-        .from('attempts')
-        .select('*, quizzes!inner(*)')
-        .eq('id', attemptId)
-        .eq('quizzes.faculty_id', current.id)
+        .from("attempts")
+        .select("*, quizzes!inner(*)")
+        .eq("id", attemptId)
+        .eq("quizzes.faculty_id", current.id)
         .single();
 
-      if (attErr || !attempt) throw new Error('Submission not found or unauthorized.');
+      if (attErr || !attempt)
+        throw new Error("Submission not found or unauthorized.");
 
       const quiz = attempt.quizzes;
 
       const { data: questions } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('quiz_id', quiz.id)
-        .order('order_index', { ascending: true });
+        .from("questions")
+        .select("*")
+        .eq("quiz_id", quiz.id)
+        .order("order_index", { ascending: true });
 
       const { data: answers } = await supabase
-        .from('answers')
-        .select('*')
-        .eq('attempt_id', attemptId);
+        .from("answers")
+        .select("*")
+        .eq("attempt_id", attemptId);
 
       const answerMap = new Map();
-      (answers || []).forEach(a => answerMap.set(a.question_id, a));
+      (answers || []).forEach((a) => answerMap.set(a.question_id, a));
 
-      const detailedBreakdown = (questions || []).map(q => {
+      const detailedBreakdown = (questions || []).map((q) => {
         const a = answerMap.get(q.id);
         return {
           id: q.id,
@@ -1151,7 +1300,7 @@ export const api = {
           selected_option: a ? a.selected_option : null,
           is_correct: a ? a.is_correct : false,
           marks_awarded: a ? a.marks_awarded : 0,
-          marks: q.marks
+          marks: q.marks,
         };
       });
 
@@ -1173,43 +1322,43 @@ export const api = {
           percentage: attempt.percentage,
           quiz_title: quiz.title,
           quiz_code: quiz.quiz_code,
-          questions: detailedBreakdown
-        }
+          questions: detailedBreakdown,
+        },
       };
     },
 
     getAnalytics: async (quizId) => {
       const current = getCurrentFaculty();
-      if (!current?.id) throw new Error('Unauthorized');
+      if (!current?.id) throw new Error("Unauthorized");
 
       const { data: quiz, error: quizErr } = await supabase
-        .from('quizzes')
-        .select('*')
-        .eq('id', quizId)
-        .eq('faculty_id', current.id)
+        .from("quizzes")
+        .select("*")
+        .eq("id", quizId)
+        .eq("faculty_id", current.id)
         .single();
 
-      if (quizErr || !quiz) throw new Error('Quiz not found.');
+      if (quizErr || !quiz) throw new Error("Quiz not found.");
 
       const { data: questions } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('quiz_id', quizId)
-        .order('order_index', { ascending: true });
+        .from("questions")
+        .select("*")
+        .eq("quiz_id", quizId)
+        .order("order_index", { ascending: true });
 
       const { data: attempts } = await supabase
-        .from('attempts')
-        .select('*')
-        .eq('quiz_id', quizId)
-        .in('status', ['submitted', 'timed_out']);
+        .from("attempts")
+        .select("*")
+        .eq("quiz_id", quizId)
+        .in("status", ["submitted", "timed_out"]);
 
-      const attemptIds = (attempts || []).map(a => a.id);
+      const attemptIds = (attempts || []).map((a) => a.id);
       let answers = [];
       if (attemptIds.length > 0) {
         const { data: ansData } = await supabase
-          .from('answers')
-          .select('*')
-          .in('attempt_id', attemptIds);
+          .from("answers")
+          .select("*")
+          .in("attempt_id", attemptIds);
         answers = ansData || [];
       }
 
@@ -1218,9 +1367,15 @@ export const api = {
       let highestScorePct = 0;
       let highestScoreVal = 0;
       let lowestScore = totalAttempts > 0 ? 100 : 0;
-      let scoreDistribution = { '0-20%': 0, '21-40%': 0, '41-60%': 0, '61-80%': 0, '81-100%': 0 };
+      let scoreDistribution = {
+        "0-20%": 0,
+        "21-40%": 0,
+        "41-60%": 0,
+        "61-80%": 0,
+        "81-100%": 0,
+      };
 
-      (attempts || []).forEach(a => {
+      (attempts || []).forEach((a) => {
         const pct = Number(a.percentage || 0);
         const score = Number(a.total_score || 0);
         totalScore += pct;
@@ -1228,39 +1383,59 @@ export const api = {
         if (score > highestScoreVal) highestScoreVal = score;
         if (pct < lowestScore) lowestScore = pct;
 
-        if (pct <= 20) scoreDistribution['0-20%']++;
-        else if (pct <= 40) scoreDistribution['21-40%']++;
-        else if (pct <= 60) scoreDistribution['41-60%']++;
-        else if (pct <= 80) scoreDistribution['61-80%']++;
-        else scoreDistribution['81-100%']++;
+        if (pct <= 20) scoreDistribution["0-20%"]++;
+        else if (pct <= 40) scoreDistribution["21-40%"]++;
+        else if (pct <= 60) scoreDistribution["41-60%"]++;
+        else if (pct <= 80) scoreDistribution["61-80%"]++;
+        else scoreDistribution["81-100%"]++;
       });
 
-      const averageScore = totalAttempts > 0 ? Math.round((totalScore / totalAttempts) * 10) / 10 : 0;
-      const passAttempts = (attempts || []).filter(a => Number(a.percentage || 0) >= 50).length;
-      const passPercentage = totalAttempts > 0 ? Math.round((passAttempts / totalAttempts) * 100) : 0;
-      const totalMarksVal = quiz.total_marks || (questions || []).reduce((sum, q) => sum + (q.marks || 1), 0);
+      const averageScore =
+        totalAttempts > 0
+          ? Math.round((totalScore / totalAttempts) * 10) / 10
+          : 0;
+      const passAttempts = (attempts || []).filter(
+        (a) => Number(a.percentage || 0) >= 50,
+      ).length;
+      const passPercentage =
+        totalAttempts > 0
+          ? Math.round((passAttempts / totalAttempts) * 100)
+          : 0;
+      const totalMarksVal =
+        quiz.total_marks ||
+        (questions || []).reduce((sum, q) => sum + (q.marks || 1), 0);
 
       // Question-level stats
-      const questionStats = (questions || []).map(q => {
-        const qAnswers = answers.filter(a => a.question_id === q.id);
-        const correctCount = qAnswers.filter(a => a.is_correct).length;
+      const questionStats = (questions || []).map((q) => {
+        const qAnswers = answers.filter((a) => a.question_id === q.id);
+        const correctCount = qAnswers.filter((a) => a.is_correct).length;
         const totalAnswered = qAnswers.length;
-        const accuracyRate = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+        const accuracyRate =
+          totalAnswered > 0
+            ? Math.round((correctCount / totalAnswered) * 100)
+            : 0;
 
         const optionDist = {};
         let optionsList = [];
         if (Array.isArray(q.options)) {
-          optionsList = q.options.map(opt => typeof opt === 'string' ? opt : (opt?.text || opt?.label || String(opt)));
-        } else if (typeof q.options === 'object' && q.options !== null) {
-          optionsList = Object.values(q.options).map(v => String(v));
+          optionsList = q.options.map((opt) =>
+            typeof opt === "string"
+              ? opt
+              : opt?.text || opt?.label || String(opt),
+          );
+        } else if (typeof q.options === "object" && q.options !== null) {
+          optionsList = Object.values(q.options).map((v) => String(v));
         }
 
-        optionsList.forEach(opt => {
+        optionsList.forEach((opt) => {
           optionDist[opt] = 0;
         });
 
-        qAnswers.forEach(ans => {
-          if (ans.selected_option !== null && ans.selected_option !== undefined) {
+        qAnswers.forEach((ans) => {
+          if (
+            ans.selected_option !== null &&
+            ans.selected_option !== undefined
+          ) {
             const selected = String(ans.selected_option);
             optionDist[selected] = (optionDist[selected] || 0) + 1;
           }
@@ -1273,8 +1448,13 @@ export const api = {
           accuracy_rate: accuracyRate,
           correct_count: correctCount,
           total_answered: totalAnswered,
-          difficulty: accuracyRate >= 70 ? 'Easy' : accuracyRate >= 40 ? 'Medium' : 'Hard',
-          option_distribution: optionDist
+          difficulty:
+            accuracyRate >= 70
+              ? "Easy"
+              : accuracyRate >= 40
+                ? "Medium"
+                : "Hard",
+          option_distribution: optionDist,
         };
       });
 
@@ -1292,18 +1472,18 @@ export const api = {
             id: quiz.id,
             title: quiz.title,
             quiz_code: quiz.quiz_code,
-            total_marks: totalMarksVal
+            total_marks: totalMarksVal,
           },
           summary: {
             total_attempts: totalAttempts,
             average_score: averageScore,
             highest_score: highestScorePct,
             lowest_score: lowestScore,
-            passing_rate: passPercentage
+            passing_rate: passPercentage,
           },
           score_distribution: scoreDistribution,
-          question_stats: questionStats
-        }
+          question_stats: questionStats,
+        },
       };
     }
   },

@@ -77,16 +77,16 @@ export const QuizBuilder = ({
   const [questions, setQuestions] = useState(initialQuestions.length > 0 ? initialQuestions : [
     {
       id: 'q_1',
-      question_text: 'What is the primary function of an operating system kernel?',
+      question_text: '',
       options: [
-        { id: 'opt_1', text: 'Manage system resources and hardware interaction' },
-        { id: 'opt_2', text: 'Compile high level code to machine language' },
-        { id: 'opt_3', text: 'Render graphical interface elements' },
-        { id: 'opt_4', text: 'Manage network router routing tables' }
+        { id: 'opt_1', text: '' },
+        { id: 'opt_2', text: '' },
+        { id: 'opt_3', text: '' },
+        { id: 'opt_4', text: '' }
       ],
       correct_answer: 'opt_1',
-      marks: 2,
-      explanation: 'The kernel is the core component of an OS that manages memory, hardware, and processes.'
+      marks: 1,
+      explanation: ''
     }
   ]);
 
