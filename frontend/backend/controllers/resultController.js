@@ -32,7 +32,7 @@ exports.getFacultyResults = async (req, res) => {
     }
 
     if (department && department !== 'all') {
-      query = query.ilike('department', `%${department}%`);
+      query = query.or(`department_id.ilike.%${department}%,department.ilike.%${department}%`);
     }
 
     if (search) {
@@ -231,6 +231,27 @@ exports.getQuizAnalytics = async (req, res) => {
       };
     });
 
+    // Compute department-level performance breakdown
+    const deptMap = {};
+    completedAttempts.forEach(a => {
+      const dKey = a.department_id || a.department || 'General';
+      if (!deptMap[dKey]) {
+        deptMap[dKey] = { id: dKey, name: a.department || dKey, count: 0, scoreSum: 0, passCount: 0 };
+      }
+      deptMap[dKey].count++;
+      const score = Number(a.total_score || 0);
+      deptMap[dKey].scoreSum += score;
+      if (Number(a.percentage || 0) >= 50) deptMap[dKey].passCount++;
+    });
+
+    const departmentStats = Object.values(deptMap).map(d => ({
+      id: d.id,
+      name: d.name,
+      count: d.count,
+      average_score: d.count > 0 ? Number((d.scoreSum / d.count).toFixed(1)) : 0,
+      pass_percentage: d.count > 0 ? Math.round((d.passCount / d.count) * 100) : 0
+    }));
+
     return res.status(200).json({
       success: true,
       analytics: {
@@ -244,7 +265,8 @@ exports.getQuizAnalytics = async (req, res) => {
         highest_score: highestScore,
         lowest_score: lowestScore,
         pass_percentage: passPercentage,
-        questions: questionAnalytics
+        questions: questionAnalytics,
+        department_stats: departmentStats
       }
     });
   } catch (error) {

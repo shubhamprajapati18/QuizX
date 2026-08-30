@@ -118,7 +118,7 @@ export const QuizBuilder = ({
               shuffle_options: !!q.shuffle_options,
               show_score_immediately: q.show_score_immediately !== undefined ? q.show_score_immediately : true,
               show_correct_answers: q.show_correct_answers !== undefined ? q.show_correct_answers : true,
-              required_fields: (q.required_fields || []).filter(f => f !== 'department')
+              required_fields: q.required_fields || []
             });
             if (q.questions && q.questions.length > 0) {
               setQuestions(q.questions);
@@ -774,6 +774,7 @@ export const QuizBuilder = ({
               {[
                 { id: 'name', label: 'Full Name (Required)', fixed: true },
                 { id: 'roll_number', label: 'Roll / ID Number' },
+                { id: 'department', label: 'Department / Branch' },
                 { id: 'year', label: 'Year / Semester' },
                 { id: 'college', label: 'College / Institute' },
                 { id: 'email', label: 'Email Address' }

@@ -13,7 +13,7 @@ function shuffleArray(array) {
 // 1. Start Quiz Attempt (with duplicate active attempt check)
 exports.startAttempt = async (req, res) => {
   try {
-    const { quizId, accessCode, name, email, rollNumber, department, year, college } = req.body;
+    const { quizId, accessCode, name, email, rollNumber, department, departmentId, year, college } = req.body;
 
     if (!quizId || !name) {
       return res.status(400).json({ success: false, message: 'Quiz ID and Student Name are required.' });
@@ -34,13 +34,31 @@ exports.startAttempt = async (req, res) => {
       return res.status(400).json({ success: false, message: 'This quiz is not currently accepting responses.' });
     }
 
-    // Check Department Eligibility
-    const quizDept = (quiz.target_department || 'ALL').toUpperCase().trim();
-    const studentDept = (department || '').toUpperCase().trim();
-    if (quizDept !== 'ALL' && quizDept !== 'ALL DEPARTMENTS' && studentDept !== quizDept) {
+    // Helper function to normalize department string/ID
+    const normalizeDept = (str) => {
+      if (!str) return 'ALL';
+      const c = str.trim().toLowerCase();
+      if (!c || c === 'all' || c === 'all departments' || c === 'any') return 'ALL';
+      if (c === 'cse' || c === 'cs' || c.includes('computer science')) return 'computer_science';
+      if (c === 'aiml' || c.includes('artificial intelligence')) return 'aiml';
+      if (c === 'ds' || c.includes('data science')) return 'data_science';
+      if (c === 'it' || c.includes('information technology')) return 'information_technology';
+      if (c === 'ece' || c.includes('electronics')) return 'electronics_communication';
+      return c.replace(/[^a-z0-9]+/g, '_');
+    };
+
+    const studentDeptId = normalizeDept(departmentId || department);
+
+    // Check Multi-Department Eligibility
+    const allowedDeptsRaw = quiz.target_departments || (quiz.target_department ? [quiz.target_department] : ['ALL']);
+    const allowedList = (Array.isArray(allowedDeptsRaw) ? allowedDeptsRaw : [allowedDeptsRaw]).map(d => normalizeDept(d));
+
+    const isEligible = allowedList.includes('ALL') || allowedList.includes(studentDeptId) || (department && allowedList.includes(normalizeDept(department)));
+
+    if (!isEligible) {
       return res.status(403).json({
         success: false,
-        message: `This quiz is restricted to students from the ${quizDept} department.`
+        message: `This quiz is restricted to eligible departments. You selected: ${department || studentDeptId}.`
       });
     }
 
@@ -125,6 +143,7 @@ exports.startAttempt = async (req, res) => {
       participant_email: email || null,
       roll_number: rollNumber || null,
       department: department || null,
+      department_id: studentDeptId,
       year: year || null,
       college: college || null,
       start_time: startTime,

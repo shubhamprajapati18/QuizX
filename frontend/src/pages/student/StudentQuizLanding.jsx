@@ -23,6 +23,7 @@ export const StudentQuizLanding = () => {
     name: '',
     email: '',
     rollNumber: '',
+    department: '',
     year: '',
     college: '',
     accessCode: ''
@@ -72,6 +73,7 @@ export const StudentQuizLanding = () => {
         name: studentInfo.name,
         email: studentInfo.email,
         rollNumber: studentInfo.rollNumber,
+        department: studentInfo.department,
         year: studentInfo.year,
         college: studentInfo.college
       });
@@ -301,6 +303,16 @@ export const StudentQuizLanding = () => {
                   value={studentInfo.rollNumber}
                   onChange={handleChange}
                   required
+                />
+              )}
+
+              {reqFields.includes('department') && (
+                <Input
+                  label="Department / Branch"
+                  name="department"
+                  placeholder="e.g. Computer Science"
+                  value={studentInfo.department}
+                  onChange={handleChange}
                 />
               )}
 

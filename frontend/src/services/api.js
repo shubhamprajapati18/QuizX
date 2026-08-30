@@ -2,6 +2,7 @@ import supabase from './supabase';
 import bcrypt from 'bcryptjs/dist/bcrypt.js';
 import { parseDocumentFile } from '../utils/documentParser';
 import { generateQuizQuestions } from '../lib/geminiService';
+import { normalizeDepartmentId, getDepartmentDetails } from '../data/academicTaxonomy';
 
 
 // Helper to get current authenticated faculty user from localStorage
@@ -409,6 +410,9 @@ export const api = {
           max_attempts: quiz.max_attempts,
           status: quiz.status,
           is_published: quiz.is_published,
+          program_id: quiz.program_id || 'btech',
+          target_departments: quiz.target_departments || (quiz.target_department ? [quiz.target_department] : ['ALL']),
+          target_department: quiz.target_department || 'ALL',
           has_access_code: !!quiz.access_code,
           required_fields: quiz.required_fields || [
             "name",
@@ -436,6 +440,9 @@ export const api = {
         end_time,
         max_attempts,
         access_code,
+        program_id,
+        target_departments,
+        target_department,
         shuffle_questions,
         shuffle_options,
         show_score_immediately,
@@ -454,6 +461,10 @@ export const api = {
         0,
       );
 
+      const depts = Array.isArray(target_departments) && target_departments.length > 0
+        ? target_departments
+        : (target_department ? [target_department] : ['ALL']);
+
       const newQuiz = {
         quiz_code: code,
         faculty_id: current.id,
@@ -468,6 +479,9 @@ export const api = {
         is_published:
           status === "live" || status === "scheduled" || !!is_published,
         access_code: access_code || null,
+        program_id: program_id || 'btech',
+        target_departments: depts,
+        target_department: depts[0] || 'ALL',
         shuffle_questions: !!shuffle_questions,
         shuffle_options: !!shuffle_options,
         show_score_immediately:
@@ -527,6 +541,9 @@ export const api = {
         end_time,
         max_attempts,
         access_code,
+        program_id,
+        target_departments,
+        target_department,
         shuffle_questions,
         shuffle_options,
         show_score_immediately,
@@ -556,6 +573,18 @@ export const api = {
         updateFields.max_attempts = Number(max_attempts);
       if (access_code !== undefined)
         updateFields.access_code = access_code || null;
+      if (program_id !== undefined)
+        updateFields.program_id = program_id || 'btech';
+      if (target_departments !== undefined) {
+        const depts = Array.isArray(target_departments) && target_departments.length > 0
+          ? target_departments
+          : ['ALL'];
+        updateFields.target_departments = depts;
+        updateFields.target_department = depts[0] || 'ALL';
+      } else if (target_department !== undefined) {
+        updateFields.target_department = target_department || 'ALL';
+        updateFields.target_departments = [target_department || 'ALL'];
+      }
       if (shuffle_questions !== undefined)
         updateFields.shuffle_questions = !!shuffle_questions;
       if (shuffle_options !== undefined)
@@ -743,6 +772,7 @@ export const api = {
       email,
       rollNumber,
       department,
+      departmentId,
       year,
       college,
     }) => {
@@ -767,6 +797,21 @@ export const api = {
         quiz.status === "draft"
       ) {
         throw new Error("This quiz is not currently accepting responses.");
+      }
+
+      // Standardize Student Department ID
+      const studentDeptId = normalizeDepartmentId(departmentId || department);
+      const studentDeptMeta = getDepartmentDetails(studentDeptId);
+
+      // Verify Department Eligibility against Quiz Target Departments
+      const allowedDeptsRaw = quiz.target_departments || (quiz.target_department ? [quiz.target_department] : ['ALL']);
+      const normalizedAllowed = (Array.isArray(allowedDeptsRaw) ? allowedDeptsRaw : [allowedDeptsRaw]).map(d => normalizeDepartmentId(d));
+
+      const isEligible = normalizedAllowed.includes('ALL') || normalizedAllowed.includes(studentDeptId) || (department && normalizedAllowed.includes(normalizeDepartmentId(department)));
+
+      if (!isEligible) {
+        const allowedLabels = normalizedAllowed.map(id => getDepartmentDetails(id).shortName).join(', ');
+        throw new Error(`This quiz is restricted to students from: ${allowedLabels}. (You selected: ${studentDeptMeta.shortName})`);
       }
 
       if (quiz.access_code && quiz.access_code.trim() !== "") {
@@ -843,6 +888,8 @@ export const api = {
         participant_name: name.trim(),
         participant_email: email || null,
         roll_number: rollNumber || null,
+        department: studentDeptMeta.name || department || 'General',
+        department_id: studentDeptId,
         year: year || null,
         college: college || null,
         start_time: startTime,
@@ -1456,6 +1503,36 @@ export const api = {
         };
       });
 
+      // Department-level performance breakdown (grouped by standardized department ID)
+      const departmentBreakdownMap = {};
+      (attempts || []).forEach((a) => {
+        const dId = normalizeDepartmentId(a.department_id || a.department);
+        const dInfo = getDepartmentDetails(dId);
+        if (!departmentBreakdownMap[dId]) {
+          departmentBreakdownMap[dId] = {
+            id: dId,
+            name: dInfo.name,
+            shortName: dInfo.shortName,
+            count: 0,
+            scoreSum: 0,
+            passedCount: 0
+          };
+        }
+        departmentBreakdownMap[dId].count++;
+        const pct = Number(a.percentage || 0);
+        departmentBreakdownMap[dId].scoreSum += pct;
+        if (pct >= 50) departmentBreakdownMap[dId].passedCount++;
+      });
+
+      const departmentStats = Object.values(departmentBreakdownMap).map(d => ({
+        id: d.id,
+        name: d.name,
+        shortName: d.shortName,
+        count: d.count,
+        avgPercentage: d.count > 0 ? Math.round((d.scoreSum / d.count) * 10) / 10 : 0,
+        passPercentage: d.count > 0 ? Math.round((d.passedCount / d.count) * 100) : 0
+      }));
+
       return {
         success: true,
         analytics: {
@@ -1466,6 +1543,7 @@ export const api = {
           highest_score: highestScoreVal || highestScorePct,
           pass_percentage: passPercentage,
           questions: questionStats,
+          department_stats: departmentStats,
           quiz: {
             id: quiz.id,
             title: quiz.title,

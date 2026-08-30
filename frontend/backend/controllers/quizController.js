@@ -204,6 +204,8 @@ exports.getQuizByCodePublic = async (req, res) => {
         max_attempts: quiz.max_attempts,
         status: quiz.status,
         is_published: quiz.is_published,
+        program_id: quiz.program_id || 'btech',
+        target_departments: quiz.target_departments || (quiz.target_department ? [quiz.target_department] : ['ALL']),
         target_department: quiz.target_department || 'ALL',
         has_access_code: !!quiz.access_code,
         required_fields: quiz.required_fields || ['name', 'roll_number', 'department'],
@@ -231,6 +233,8 @@ exports.createQuiz = async (req, res) => {
       end_time,
       max_attempts,
       access_code,
+      program_id,
+      target_departments,
       target_department,
       shuffle_questions,
       shuffle_options,
@@ -256,6 +260,10 @@ exports.createQuiz = async (req, res) => {
     // Calculate total marks
     const totalMarks = (questions || []).reduce((acc, q) => acc + (Number(q.marks) || 1), 0);
 
+    const depts = Array.isArray(target_departments) && target_departments.length > 0
+      ? target_departments
+      : (target_department ? [target_department] : ['ALL']);
+
     const newQuiz = {
       quiz_code: code,
       faculty_id: facultyId,
@@ -269,7 +277,9 @@ exports.createQuiz = async (req, res) => {
       status: status || 'draft',
       is_published: status === 'live' || status === 'scheduled' || !!is_published,
       access_code: access_code || null,
-      target_department: target_department || 'ALL',
+      program_id: program_id || 'btech',
+      target_departments: depts,
+      target_department: depts[0] || 'ALL',
       shuffle_questions: !!shuffle_questions,
       shuffle_options: !!shuffle_options,
       show_score_immediately: show_score_immediately !== undefined ? show_score_immediately : true,
@@ -333,6 +343,8 @@ exports.updateQuiz = async (req, res) => {
       end_time,
       max_attempts,
       access_code,
+      program_id,
+      target_departments,
       target_department,
       shuffle_questions,
       shuffle_options,
@@ -367,7 +379,17 @@ exports.updateQuiz = async (req, res) => {
     if (end_time !== undefined) updateFields.end_time = sanitizeDatetime(end_time);
     if (max_attempts !== undefined) updateFields.max_attempts = Number(max_attempts);
     if (access_code !== undefined) updateFields.access_code = access_code || null;
-    if (target_department !== undefined) updateFields.target_department = target_department || 'ALL';
+    if (program_id !== undefined) updateFields.program_id = program_id || 'btech';
+    if (target_departments !== undefined) {
+      const depts = Array.isArray(target_departments) && target_departments.length > 0
+        ? target_departments
+        : ['ALL'];
+      updateFields.target_departments = depts;
+      updateFields.target_department = depts[0] || 'ALL';
+    } else if (target_department !== undefined) {
+      updateFields.target_department = target_department || 'ALL';
+      updateFields.target_departments = [target_department || 'ALL'];
+    }
     if (shuffle_questions !== undefined) updateFields.shuffle_questions = !!shuffle_questions;
     if (shuffle_options !== undefined) updateFields.shuffle_options = !!shuffle_options;
     if (show_score_immediately !== undefined) updateFields.show_score_immediately = !!show_score_immediately;
