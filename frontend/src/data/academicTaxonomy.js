@@ -1,4 +1,5 @@
 // Standardized Academic Programs & Department Taxonomy Registry for QuizX
+import { detectDepartment, CANONICAL_DEPARTMENTS } from '../utils/departmentNormalizer';
 
 export const ACADEMIC_PROGRAMS = [
   { id: 'btech', name: 'B.Tech / B.E. (Bachelor of Technology / Engineering)', shortName: 'B.Tech', category: 'Engineering' },
@@ -26,55 +27,79 @@ export const DEFAULT_DEPARTMENTS = [
     aliases: ['all', 'any', 'all departments', 'open to all', 'universal']
   },
 
-  // Engineering & Technology
+  // The 8 Canonical Engineering & Technology Departments
   {
-    id: 'computer_science',
-    name: 'Computer Science & Engineering',
+    id: 'CSE',
+    name: 'Computer Science Engineering',
     shortName: 'CSE',
-    programs: ['btech', 'mtech', 'bca', 'mca'],
-    aliases: ['cse', 'cs', 'computer science', 'computer science engineering', 'computer science and engineering', 'comp sci']
+    programs: ['btech', 'mtech'],
+    aliases: ['cse', 'computer science engineering', 'computer science and engineering', 'cs engineering']
   },
   {
-    id: 'aiml',
-    name: 'Artificial Intelligence & Machine Learning',
+    id: 'AIML',
+    name: 'Artificial Intelligence and Machine Learning',
     shortName: 'AIML',
     programs: ['btech', 'mtech', 'bca', 'mca'],
-    aliases: ['aiml', 'ai-ml', 'ai/ml', 'ai & ml', 'artificial intelligence', 'artificial intelligence and machine learning', 'ai']
+    aliases: ['aiml', 'ai-ml', 'ai/ml', 'ai & ml', 'artificial intelligence and machine learning', 'ai machine learning']
   },
   {
-    id: 'data_science',
-    name: 'Data Science & Analytics',
+    id: 'DS',
+    name: 'Data Science',
     shortName: 'DS',
     programs: ['btech', 'mtech', 'bca', 'mca', 'bsc', 'msc', 'mba'],
-    aliases: ['ds', 'data science', 'data analytics', 'data science & engineering', 'big data']
+    aliases: ['ds', 'data science', 'data science engineering', 'data analytics']
   },
   {
-    id: 'information_technology',
+    id: 'IT',
     name: 'Information Technology',
     shortName: 'IT',
     programs: ['btech', 'mtech', 'bca', 'mca'],
-    aliases: ['it', 'information technology', 'info tech']
+    aliases: ['it', 'information technology', 'info tech', 'it engineering']
   },
   {
-    id: 'cyber_security',
-    name: 'Cyber Security & Information Assurance',
+    id: 'CS',
+    name: 'Computer Science',
     shortName: 'CS',
-    programs: ['btech', 'mtech', 'bca', 'mca'],
-    aliases: ['cyber security', 'cybersecurity', 'information security', 'infosec']
+    programs: ['btech', 'mtech', 'bca', 'mca', 'bsc'],
+    aliases: ['cs', 'computer science', 'comp science', 'computer sci']
   },
   {
-    id: 'mechanical_engineering',
+    id: 'ME',
     name: 'Mechanical Engineering',
     shortName: 'ME',
     programs: ['btech', 'mtech'],
     aliases: ['me', 'mech', 'mechanical', 'mechanical engineering']
   },
   {
-    id: 'civil_engineering',
+    id: 'CIVIL',
     name: 'Civil Engineering',
-    shortName: 'CE',
+    shortName: 'CIVIL',
     programs: ['btech', 'mtech'],
-    aliases: ['ce', 'civil', 'civil engineering']
+    aliases: ['civil', 'civil engineering', 'ce', 'civil eng']
+  },
+  {
+    id: 'ECE',
+    name: 'Electronics and Communication Engineering',
+    shortName: 'ECE',
+    programs: ['btech', 'mtech'],
+    aliases: ['ece', 'electronics', 'electronics & communication', 'electronics and communication engineering']
+  },
+
+  // Additional Specializations & Allied Branches
+  {
+    id: 'computer_science', // backward compatibility alias for legacy DB records
+    name: 'Computer Science Engineering',
+    shortName: 'CSE',
+    isLegacy: true,
+    programs: ['btech', 'mtech'],
+    aliases: ['computer_science']
+  },
+  {
+    id: 'cyber_security',
+    name: 'Cyber Security & Information Assurance',
+    shortName: 'CSEC',
+    programs: ['btech', 'mtech', 'bca', 'mca'],
+    aliases: ['cyber security', 'cybersecurity', 'information security', 'infosec']
   },
   {
     id: 'electrical_engineering',
@@ -82,13 +107,6 @@ export const DEFAULT_DEPARTMENTS = [
     shortName: 'EE',
     programs: ['btech', 'mtech'],
     aliases: ['ee', 'electrical', 'electrical engineering']
-  },
-  {
-    id: 'electronics_communication',
-    name: 'Electronics & Communication Engineering',
-    shortName: 'ECE',
-    programs: ['btech', 'mtech'],
-    aliases: ['ece', 'electronics', 'electronics & communication', 'electronics and communication']
   },
   {
     id: 'biotechnology_eng',
@@ -254,7 +272,13 @@ export function normalizeDepartmentId(inputStr) {
   const clean = inputStr.trim().toLowerCase();
   if (!clean || clean === 'all' || clean === 'all departments' || clean === 'any') return 'ALL';
 
-  // Check exact ID match
+  // Use smart detector for canonical codes
+  const detected = detectDepartment(inputStr);
+  if (detected && detected.code) {
+    return detected.code;
+  }
+
+  // Check exact ID match in DEFAULT_DEPARTMENTS
   const exactIdMatch = DEFAULT_DEPARTMENTS.find(d => d.id.toLowerCase() === clean);
   if (exactIdMatch) return exactIdMatch.id;
 

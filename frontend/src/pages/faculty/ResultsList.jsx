@@ -17,12 +17,27 @@ import {
   Clock,
   Trophy,
   AlertCircle,
+  GraduationCap
 } from "lucide-react";
+import { DownloadReportDropdown } from "../../components/common/DownloadReportDropdown";
+import { generateQuizReportPdf } from "../../utils/reportPdfGenerator";
 
 const SORT_OPTIONS = [
   { value: "latest", label: "Latest First", icon: Clock },
   { value: "oldest", label: "Oldest First", icon: Clock },
   { value: "rank", label: "Rank Wise (Score)", icon: Trophy },
+];
+
+const DEPARTMENT_FILTER_OPTIONS = [
+  { value: "all", label: "All Departments" },
+  { value: "CSE", label: "CSE — Computer Science Engineering" },
+  { value: "AIML", label: "AIML — AI & Machine Learning" },
+  { value: "DS", label: "DS — Data Science" },
+  { value: "IT", label: "IT — Information Technology" },
+  { value: "CS", label: "CS — Computer Science" },
+  { value: "ME", label: "ME — Mechanical Engineering" },
+  { value: "CIVIL", label: "CIVIL — Civil Engineering" },
+  { value: "ECE", label: "ECE — Electronics & Comm Engg" }
 ];
 
 
@@ -39,6 +54,7 @@ export const ResultsList = () => {
   const [sortMode, setSortMode] = useState("latest");
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState(null);
 
   // Initial load: Fetch quiz list and default to latest created quiz
   useEffect(() => {
@@ -213,6 +229,51 @@ export const ResultsList = () => {
     document.body.removeChild(link);
   };
 
+  const handleDownloadPdf = async () => {
+    if (sortedResults.length === 0) return;
+    setDownloadingFormat("pdf");
+    try {
+      const activeQuiz =
+        quizzes.find((q) => q.id === selectedQuizId) ||
+        (selectedQuizId === "all" ? { title: "All Quizzes Assessment", quiz_code: "ALL" } : quizzes[0]) || {
+          title: sortedResults[0]?.quiz_title || "Quiz Performance Report",
+          quiz_code: sortedResults[0]?.quiz_code || "QZ",
+          total_marks: sortedResults[0]?.max_score || 100,
+        };
+
+      let analytics = null;
+      const targetQuizId =
+        selectedQuizId && selectedQuizId !== "all" ? selectedQuizId : quizzes[0]?.id;
+      if (targetQuizId) {
+        try {
+          const aRes = await api.results.getAnalytics(targetQuizId);
+          if (aRes.success && aRes.analytics) analytics = aRes.analytics;
+        } catch (err) {
+          console.warn("Could not fetch analytics for PDF report:", err);
+        }
+      }
+
+      let facultyUser = null;
+      try {
+        const pRes = await api.auth.getProfile();
+        if (pRes.success && pRes.faculty) facultyUser = pRes.faculty;
+      } catch {}
+
+      await generateQuizReportPdf({
+        quiz: activeQuiz,
+        results: sortedResults,
+        analytics,
+        facultyUser,
+      });
+    } catch (err) {
+      console.error("PDF generation error:", err);
+      alert("Failed to generate PDF report: " + (err.message || "Unknown error"));
+    } finally {
+      setDownloadingFormat(null);
+    }
+  };
+
+
   const totalSubmissions = sortedResults.length;
   const attemptedSubmissions = sortedResults.filter((r) => r.is_attempted);
   const avgPercentage =
@@ -297,6 +358,19 @@ export const ResultsList = () => {
                 placeholder="Sort by..."
               />
             </div>
+
+            <div className="flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-zinc-400" />
+              <span className="text-xs font-mono font-bold text-zinc-700">
+                Dept:
+              </span>
+              <Select
+                value={departmentFilter}
+                onValueChange={(val) => setDepartmentFilter(val)}
+                options={DEPARTMENT_FILTER_OPTIONS}
+                placeholder="Filter department..."
+              />
+            </div>
           </div>
 
           {/* Right: Real-time Search Input + Export CSV */}
@@ -309,15 +383,13 @@ export const ResultsList = () => {
                 icon={Search}
               />
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Download}
-              onClick={handleExportCSV}
+            <DownloadReportDropdown
+              onDownloadPdf={handleDownloadPdf}
+              onExportCsv={handleExportCSV}
               disabled={sortedResults.length === 0}
-            >
-              Export CSV
-            </Button>
+              loadingFormat={downloadingFormat}
+              buttonText="Download Results"
+            />
           </div>
         </div>
       </Card>
@@ -419,9 +491,15 @@ export const ResultsList = () => {
                         {res.roll_number || "N/A"}
                       </td>
                       <td className="p-3.5 text-xs text-zinc-600">
-                        {res.department || "N/A"}
+                        {res.department ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-zinc-100 text-zinc-900 border border-zinc-200">
+                            {res.department}
+                          </span>
+                        ) : (
+                          "N/A"
+                        )}
                         {res.year && (
-                          <span className="text-zinc-400 ml-1">
+                          <span className="text-zinc-400 ml-1.5 text-[11px] font-mono">
                             ({res.year})
                           </span>
                         )}

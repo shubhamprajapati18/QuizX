@@ -6,6 +6,8 @@ import { Progress } from '../../components/ui/Progress';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { api } from '../../services/api';
 import { PieChart, AlertTriangle, BarChart2 } from 'lucide-react';
+import { DownloadReportDropdown } from '../../components/common/DownloadReportDropdown';
+import { generateQuizReportPdf } from '../../utils/reportPdfGenerator';
 
 export const QuizAnalytics = () => {
   const urlParams = new URLSearchParams(window.location.search);
@@ -15,6 +17,7 @@ export const QuizAnalytics = () => {
   const [selectedQuizId, setSelectedQuizId] = useState(initialQuizId);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloadingFormat, setDownloadingFormat] = useState(null);
 
   useEffect(() => {
     async function loadQuizzes() {
@@ -54,24 +57,128 @@ export const QuizAnalytics = () => {
     fetchAnalytics();
   }, [selectedQuizId]);
 
+  const fetchResultsAndQuiz = async () => {
+    if (!selectedQuizId) return { results: [], quiz: null, facultyUser: null };
+    const currentQuiz = quizzes.find((q) => q.id === selectedQuizId) || analytics?.quiz;
+    let resultsList = [];
+    try {
+      const res = await api.results.getAll({ quizId: selectedQuizId, department: 'all', search: '' });
+      if (res.success && res.results) {
+        resultsList = res.results;
+      }
+    } catch (err) {
+      console.warn("Could not fetch results for report:", err);
+    }
+    let facultyUser = null;
+    try {
+      const pRes = await api.auth.getProfile();
+      if (pRes.success && pRes.faculty) facultyUser = pRes.faculty;
+    } catch {}
+
+    return { results: resultsList, quiz: currentQuiz, facultyUser };
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!selectedQuizId) return;
+    setDownloadingFormat("pdf");
+    try {
+      const { results, quiz, facultyUser } = await fetchResultsAndQuiz();
+      await generateQuizReportPdf({
+        quiz: quiz || { title: "Quiz Analytics Report", quiz_code: "QZ" },
+        results,
+        analytics,
+        facultyUser,
+      });
+    } catch (err) {
+      console.error("PDF generation error:", err);
+      alert("Failed to generate PDF report: " + (err.message || "Unknown error"));
+    } finally {
+      setDownloadingFormat(null);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    if (!selectedQuizId) return;
+    try {
+      const { results } = await fetchResultsAndQuiz();
+      if (!results || results.length === 0) return;
+      const headers = [
+        "Student Name",
+        "Roll Number",
+        "Email",
+        "Department",
+        "Year",
+        "College",
+        "Quiz Title",
+        "Score",
+        "Max Score",
+        "Percentage",
+        "Status",
+        "Attempted",
+        "Submitted Date",
+      ];
+      const rows = results.map((r) => [
+        `"${r.participant_name || ""}"`,
+        `"${r.roll_number || "N/A"}"`,
+        `"${r.participant_email || "N/A"}"`,
+        `"${r.department || "N/A"}"`,
+        `"${r.year || "N/A"}"`,
+        `"${r.college || "N/A"}"`,
+        `"${r.quiz_title || ""}"`,
+        r.is_attempted ? r.total_score : 0,
+        r.max_score || 0,
+        r.is_attempted ? `${r.percentage}%` : "0%",
+        r.display_status || (r.is_attempted ? r.status : "NOT ATTEMPTED"),
+        r.is_attempted ? "Yes" : "No",
+        `"${new Date(r.created_at).toLocaleString()}"`,
+      ]);
+
+      const csvContent =
+        "data:text/csv;charset=utf-8," +
+        [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute(
+        "download",
+        `QuizX_Analytics_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error("CSV export error:", err);
+    }
+  };
+
   return (
     <FacultyLayout title="Quiz Analytics & Performance" activePath="/dashboard/analytics">
       {/* Quiz Selector */}
       <Card className="p-4 mb-6 border-zinc-200">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <div className="flex items-center gap-2">
-            <PieChart className="w-5 h-5 text-zinc-900 shrink-0" />
-            <span className="text-xs font-mono font-bold text-zinc-700">Select Quiz to Analyze:</span>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <PieChart className="w-5 h-5 text-zinc-900 shrink-0" />
+              <span className="text-xs font-mono font-bold text-zinc-700">Select Quiz to Analyze:</span>
+            </div>
+            <select
+              value={selectedQuizId || ''}
+              onChange={(e) => setSelectedQuizId(e.target.value)}
+              className="text-xs font-semibold rounded-lg border border-zinc-300 py-1.5 px-3 bg-white focus:border-zinc-900 w-full sm:w-auto max-w-md"
+            >
+              {quizzes.map((q) => (
+                <option key={q.id} value={q.id}>{q.title} ({q.quiz_code})</option>
+              ))}
+            </select>
           </div>
-          <select
-            value={selectedQuizId || ''}
-            onChange={(e) => setSelectedQuizId(e.target.value)}
-            className="text-xs font-semibold rounded-lg border border-zinc-300 py-1.5 px-3 bg-white focus:border-zinc-900 w-full sm:w-auto max-w-md"
-          >
-            {quizzes.map((q) => (
-              <option key={q.id} value={q.id}>{q.title} ({q.quiz_code})</option>
-            ))}
-          </select>
+
+          <DownloadReportDropdown
+            onDownloadPdf={handleDownloadPdf}
+            onExportCsv={handleExportCsv}
+            disabled={!selectedQuizId || loading}
+            loadingFormat={downloadingFormat}
+            buttonText="Download Report"
+          />
         </div>
       </Card>
 

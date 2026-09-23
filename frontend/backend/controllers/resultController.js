@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { detectDepartment, CANONICAL_DEPARTMENTS } = require('../utils/departmentNormalizer');
 
 // 1. Get Faculty Results List (with Filters)
 exports.getFacultyResults = async (req, res) => {
@@ -231,12 +232,18 @@ exports.getQuizAnalytics = async (req, res) => {
       };
     });
 
-    // Compute department-level performance breakdown
+    // Compute department-level performance breakdown with canonical normalization
     const deptMap = {};
     completedAttempts.forEach(a => {
-      const dKey = a.department_id || a.department || 'General';
+      const rawDept = a.department_id || a.department || '';
+      const detected = detectDepartment(rawDept);
+      const dKey = detected?.code || a.department_id || a.department || 'General';
+      const dName = (detected?.code && CANONICAL_DEPARTMENTS[detected.code])
+        ? `${CANONICAL_DEPARTMENTS[detected.code].name} (${detected.code})`
+        : (a.department || dKey);
+
       if (!deptMap[dKey]) {
-        deptMap[dKey] = { id: dKey, name: a.department || dKey, count: 0, scoreSum: 0, passCount: 0 };
+        deptMap[dKey] = { id: dKey, name: dName, count: 0, scoreSum: 0, passCount: 0 };
       }
       deptMap[dKey].count++;
       const score = Number(a.total_score || 0);

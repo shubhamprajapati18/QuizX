@@ -8,7 +8,8 @@ import { Alert } from '../../components/ui/Alert';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Logo } from '../../components/ui/Logo';
 import { api } from '../../services/api';
-import { KeyRound, ArrowRight, Lock, Home } from 'lucide-react';
+import { KeyRound, ArrowRight, Lock, Home, CheckCircle2, HelpCircle } from 'lucide-react';
+import { detectDepartment } from '../../utils/departmentNormalizer';
 
 export const StudentQuizLanding = () => {
   const pathParts = window.location.pathname.split('/');
@@ -47,6 +48,10 @@ export const StudentQuizLanding = () => {
     loadPublicQuiz();
   }, [quizCode]);
 
+  const detectedDepartment = React.useMemo(() => {
+    return detectDepartment(studentInfo.department);
+  }, [studentInfo.department]);
+
   const handleChange = (e) => {
     setStudentInfo({ ...studentInfo, [e.target.name]: e.target.value });
   };
@@ -65,15 +70,31 @@ export const StudentQuizLanding = () => {
       return;
     }
 
+    const reqFields = quiz.required_fields || ['name', 'roll_number'];
+
+    if (reqFields.includes('department')) {
+      if (!studentInfo.department.trim()) {
+        setError('Please provide your Department / Branch.');
+        return;
+      }
+
+      if (!detectedDepartment.code) {
+        setError('Department could not be recognized. Please enter your branch name or abbreviation (e.g. CSE, AIML, DS, IT, CS, ME, CIVIL, ECE).');
+        return;
+      }
+    }
+
     setStarting(true);
     try {
+      const canonicalDept = detectedDepartment.code || studentInfo.department;
       const res = await api.attempts.start({
         quizId: quiz.id,
         accessCode: studentInfo.accessCode,
         name: studentInfo.name,
         email: studentInfo.email,
         rollNumber: studentInfo.rollNumber,
-        department: studentInfo.department,
+        department: canonicalDept,
+        departmentId: canonicalDept,
         year: studentInfo.year,
         college: studentInfo.college
       });
@@ -307,13 +328,50 @@ export const StudentQuizLanding = () => {
               )}
 
               {reqFields.includes('department') && (
-                <Input
-                  label="Department / Branch"
-                  name="department"
-                  placeholder="e.g. Computer Science"
-                  value={studentInfo.department}
-                  onChange={handleChange}
-                />
+                <div className="space-y-1.5">
+                  <Input
+                    label="Department / Branch *"
+                    name="department"
+                    placeholder="e.g. CSE, Data Science, Mechanical, AIML..."
+                    value={studentInfo.department}
+                    onChange={handleChange}
+                    required
+                  />
+
+                  {/* Real-time Department Detection Feedback */}
+                  {studentInfo.department.trim() && (
+                    <div className="mt-1">
+                      {detectedDepartment.code ? (
+                        <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200 shadow-2xs">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>
+                            Department detected: <strong className="font-bold">{detectedDepartment.code}</strong> — {detectedDepartment.name}
+                          </span>
+                        </div>
+                      ) : detectedDepartment.suggestion ? (
+                        <div className="flex items-center justify-between gap-2 text-xs text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 shadow-2xs">
+                          <div className="flex items-center gap-1.5">
+                            <HelpCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            <span>
+                              Did you mean <strong>{detectedDepartment.suggestion.code}</strong> — {detectedDepartment.suggestion.name}?
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setStudentInfo({ ...studentInfo, department: detectedDepartment.suggestion.code })}
+                            className="text-[11px] font-bold text-amber-900 underline hover:text-amber-950 shrink-0 ml-2"
+                          >
+                            Use {detectedDepartment.suggestion.code}
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-zinc-500 font-mono">
+                          Department could not be recognized. Please enter your branch name or abbreviation (e.g. CSE, AIML, DS, IT, CS, ME, CIVIL, ECE).
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
 
               {reqFields.includes('year') && (

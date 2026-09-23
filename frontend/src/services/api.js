@@ -888,7 +888,7 @@ export const api = {
         participant_name: name.trim(),
         participant_email: email || null,
         roll_number: rollNumber || null,
-        department: studentDeptMeta.name || department || 'General',
+        department: studentDeptId || 'General',
         department_id: studentDeptId,
         year: year || null,
         college: college || null,
@@ -1246,7 +1246,7 @@ export const api = {
         query = query.eq("quiz_id", params.quizId);
       }
       if (params.department && params.department !== "all") {
-        query = query.ilike("department", `%${params.department}%`);
+        query = query.or(`department.ilike.%${params.department}%,department_id.ilike.%${params.department}%`);
       }
       if (params.search && params.search.trim()) {
         const s = params.search.trim();

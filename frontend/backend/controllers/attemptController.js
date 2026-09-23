@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { detectDepartment } = require('../utils/departmentNormalizer');
 
 // Helper to shuffle array
 function shuffleArray(array) {
@@ -34,16 +35,13 @@ exports.startAttempt = async (req, res) => {
       return res.status(400).json({ success: false, message: 'This quiz is not currently accepting responses.' });
     }
 
-    // Helper function to normalize department string/ID
+    // Helper function to normalize department string/ID using canonical engine
     const normalizeDept = (str) => {
       if (!str) return 'ALL';
       const c = str.trim().toLowerCase();
       if (!c || c === 'all' || c === 'all departments' || c === 'any') return 'ALL';
-      if (c === 'cse' || c === 'cs' || c.includes('computer science')) return 'computer_science';
-      if (c === 'aiml' || c.includes('artificial intelligence')) return 'aiml';
-      if (c === 'ds' || c.includes('data science')) return 'data_science';
-      if (c === 'it' || c.includes('information technology')) return 'information_technology';
-      if (c === 'ece' || c.includes('electronics')) return 'electronics_communication';
+      const detected = detectDepartment(str);
+      if (detected && detected.code) return detected.code;
       return c.replace(/[^a-z0-9]+/g, '_');
     };
 
@@ -142,7 +140,7 @@ exports.startAttempt = async (req, res) => {
       participant_name: name.trim(),
       participant_email: email || null,
       roll_number: rollNumber || null,
-      department: department || null,
+      department: studentDeptId || department || null,
       department_id: studentDeptId,
       year: year || null,
       college: college || null,
